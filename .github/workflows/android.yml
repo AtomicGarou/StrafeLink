@@ -1,0 +1,31 @@
+name: Android
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'ThumbDeck.py'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check controller
+        run: node test_controls.cjs
+      - name: Build and verify preview APK
+        run: bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThumbDeck-Android
+          path: android/out/ThumbDeck.apk
+          if-no-files-found: error
+          retention-days: 30

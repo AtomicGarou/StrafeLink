@@ -52,7 +52,17 @@ ws.onopen();
 assert.equal(ws.frames[0].pin,'123456');
 ws.onmessage({data:JSON.stringify({epoch:7,state:'live'})});
 assert.equal($('#pair').hidden,true);
-assert.equal(current.name,'Tensura');
+assert.equal(current.name,'Vanilla');
+assert.equal(db.layouts.length,1);
+assert.equal(current.buttons.length,10);
+assert.equal(localAddress('192.168.4.2'),'192.168.4.2:8765');
+assert.equal(localAddress('http://10.0.0.4:8020/'),'10.0.0.4:8020');
+assert.equal(localAddress('127.0.0.1'),'127.0.0.1:8765');
+for(const addr of ['127.0.0.2','https://example.com','8.8.8.8','192.168.1.256','172.32.0.2','10.0.1.2:99999','192.168.4.3:80','10.2.0.1/evil'])assert.equal(localAddress(addr),'');
+const oldProfile=factory();oldProfile.name='Classic';oldProfile.buttons[4].label='Bag';
+const myProfile=clone(oldProfile);myProfile.buttons[4].label='Backpack';
+const migrated=upgrade({layouts:[oldProfile,myProfile],index:1});
+assert.equal(migrated.layouts[0].name,'Vanilla');assert.equal(migrated.layouts[migrated.index].buttons[4].label,'Backpack');
 assert(valid(current));assert(valid(factory(false)));
 assert.equal(valid({...current,buttons:[{key:'Super_L'}]}),false);
 function event(i,x,y,target,type='pointerdown'){
@@ -99,7 +109,7 @@ $('#done').onclick();assert.equal(JSON.parse(localStorage.getItem(storeKey)).lay
 assert(valid(current));assert.equal(valid({...current,buttons:[{...current.buttons[2],key:'Control+Alt+Delete'}]}),false);
 startEdit();openControl(n-1);$('#trash').onclick();$('#done').onclick();
 assert.equal(current.buttons.length,n-1);
-selectLayout(1);assert.equal(current.name,'Classic');
+$('#profile').onclick();$('#copy').onclick();assert.equal(current.name,'Vanilla copy');
 assert.equal(current.buttons.length,10);selectLayout(0);
 console.log('PASS  dragging, cancellation, editing, remapping, local save, removal, layout switch');
 for(const [w,h] of [[640,236],[760,294],[812,315],[854,348],[960,354],[1024,620],[1366,660]]){

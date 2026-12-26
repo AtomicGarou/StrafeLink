@@ -8,6 +8,7 @@ if not exist "%~dp0ThumbDeck.py" (
 
 set "TD_OPTION="
 if /I "%~1"=="--help" set "TD_OPTION=--help"
+if /I "%~1"=="--usb" set "TD_OPTION=--usb"
 if /I "%~1"=="--pick" set "TD_OPTION=--pick"
 if /I "%~1"=="--demo" set "TD_OPTION=--demo"
 py -3 -I -c "import sys;sys.exit(sys.version_info[:2] < (3,9))" >nul 2>&1

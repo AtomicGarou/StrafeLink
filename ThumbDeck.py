@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""ThumbDeck 1.1 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
+"""ThumbDeck 1.2 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
 
 Windows: py -3 ThumbDeck.py       Linux: python3 ThumbDeck.py
-On the same trusted Wi-Fi,
-open the printed http:// address in Chrome on your phone. Enter the code once,
+On the same trusted Wi-Fi or a USB tether, open the printed http:// address in Chrome on your phone. Enter the code once,
 rotate the phone, and focus Minecraft on your laptop. Keep this terminal open.
 Ctrl+C stops the bridge. Restart it to pair another tab or phone.
 
 No internet service, account, desktop capture, Minecraft mod or pip install.
 Uses Windows SendInput or Linux X11/XTest. Local HTTP is unencrypted.
-Use only on private Wi-Fi. Never forward this port to the internet.
+Use only on trusted networks. Never forward this port to the internet.
 """
 import argparse
 import asyncio
@@ -23,6 +22,8 @@ import os
 import re
 import secrets
 import signal
+import shutil
+import subprocess
 import socket
 import struct
 import sys
@@ -130,6 +131,23 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 @media(max-width:610px){header .brand span,#editHint,.optional{display:none}header{padding:0 4px}.tools{gap:1px}header button{padding:0 5px}.icon{min-width:31px}}
 @media(orientation:portrait){#rotate{display:grid}#pad{visibility:hidden}}
 @media(max-height:395px){.card{padding:13px 16px}#pair .card{width:min(450px,100%);padding:16px 22px}#pair .brand{margin-bottom:7px;font-size:17px}#pair h2{font-size:21px}#pair .brand svg{height:25px;width:25px}#pair p{margin:6px 0 10px;font-size:13px}#pair input,#pair button{height:40px}#pair p.note{margin-top:8px}.card .fields{margin:9px 0;gap:7px 12px}.card label input,.card label select,.card button{height:34px}.card label input[type=checkbox]{height:20px}}
+#pair.app .card{width:min(530px,97%);padding:clamp(12px,5vh,28px);max-height:calc(100dvh - 16px)}
+#pair.app .brand{margin-bottom:10px}
+#pair.app h2{font-size:clamp(19px,6vh,26px)}
+#pair.app .entry{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+#pair.app label{font-size:12px;color:var(--muted);font-weight:650}
+#pair.app input{font-size:clamp(16px,3vw,21px);height:44px}
+#pair.app #computer{font-size:16px;padding:0 8px;letter-spacing:0}
+#pair.app .tools{gap:8px}
+#pair.app .tools button{font-size:14px;height:42px;margin-top:12px}
+#pair.app .tools button:first-child{flex:1.3}
+#pair.app .tools button:last-child{flex:1}
+#pair.app p{font-size:13px;margin:6px 0 11px}
+#pair.app p.note{font-size:12px;margin:12px 0 0}
+#pair.app #cable{margin:0;background:none;border:0;height:auto;color:var(--a);font-size:12px;width:auto;padding:4px}
+#pair.app #cable:active{opacity:.6}
+@media(max-height:315px){#pair.app .brand{display:none}#pair.app p.note{margin:4px 0 0}}
+@media(max-width:460px){#pair.app .entry{grid-template-columns:1fr}#pair.app .tools{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -155,11 +173,13 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 <div id="pair" class="layer"><form class="card" id="pairForm" autocomplete="off">
 <div class="brand"></div>
 <h2>Pair with your laptop</h2>
-<p>Enter the six-digit code in your ThumbDeck terminal.</p>
-<input id="pin" type="text" required pattern="[0-9]{6}" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="Pairing code" autocomplete="off">
+<p>Enter the six-digit code shown on your computer.</p>
+<div class="entry"><label id="hostLabel" hidden>Computer address<input id="computer" inputmode="decimal" type="text" placeholder="192.168.1.7" autocorrect="off" spellcheck="false" maxlength="42"></label>
+<label><span id="codeLabel" hidden>Pairing code</span><input id="pin" type="text" required pattern="[0-9]{6}" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="Pairing code" autocomplete="off"></label></div>
 <div id="message" role="alert"></div>
-<button type="submit" id="connect" class="primary">Connect controller</button>
-<p class="note">Private Wi-Fi only · Keep this tab open</p>
+<div class="tools"><button type="submit" id="connect" class="primary">Connect controller</button><button hidden type="button" id="preview">Try layout</button></div>
+<p class="note" id="appNote" hidden>Wi-Fi or USB tethering · <button type="button" id="cable">Use direct USB</button></p>
+<p class="note" id="browserNote">Private network or USB · Keep this tab open</p>
 </form></div>
 <div id="snack" hidden role="status"></div>
 <script>
@@ -211,24 +231,23 @@ function button(label,key,x,y,icon='key',tone='Ice',size=51,shape='tile'){
 }
 function stick(){return {...base('stick',.14,.602,152,'Mint'),dirs:['w','a','s','d']}}
 function hot(){return {...base('hot',.476,.868,42,'Mint'),slots:[...'123456789']}}
-function factory(mod){
+function factory(){
  const buttons=[
  stick(),hot(),
  button('Sprint','ctrl',.065,.147,'sprint','Mint'),
  button('Sneak','shift',.151,.147,'sneak'),
- button('Bag','e',.237,.147,'bag'),
+ button('Inventory','e',.237,.147,'bag'),
  button('Swap','f',.323,.147,'swap'),
  button('Menu','esc',.937,.147,'menu'),
  button('Jump','space',.764,.674,'jump','Mint',78,'round'),
  button('Attack','mouse1',.904,.502,'sword','Coral',81,'round'),
  button('Use','mouse2',.904,.844,'use','Sky',72,'round')];
- if(mod)[...'zxcv'].forEach((c,i)=>buttons.push(button('Skill '+(i+1),c,.565+i*.086,.147,'key','Lilac')));
- return {name:mod?'Tensura':'Classic',sensitivity:135,invert:false,tap:true,vibe:false,dead:18,hints:true,buttons};
+ return {name:'Vanilla',sensitivity:135,invert:false,tap:true,vibe:false,dead:18,hints:true,buttons};
 }
 function valid(p){
  const num=(v,l,h)=>Number.isFinite(v)&&v>=l&&v<=h;
  const str=(s,n)=>typeof s==='string'&&s.length<=n;
- const one=(v,obj)=>typeof v==='string'&&Object.hasOwn(obj,v);
+ const one=(v,obj)=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(obj,v);
  const many=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(k=>one(k,keys));
  return p&&str(p.name,24)&&p.name.trim()&&num(p.sensitivity,10,400)&&num(p.dead,5,55)&&
  ['invert','tap','vibe','hints'].every(k=>typeof p[k]==='boolean')&&Array.isArray(p.buttons)&&p.buttons.length<=45&&p.buttons.every(b=>b&&num(b.x,0,1)&&num(b.y,0,1)&&num(b.size,24,240)&&num(b.opacity,15,100)&&one(b.tone,colors)&&
@@ -236,10 +255,23 @@ function valid(p){
  (b.type==='stick'&&many(b.dirs,4))||(b.type==='hot'&&many(b.slots,9))));
 }
 const storeKey='thumbdeck-v1';
-let db={index:0,layouts:[factory(true),factory(false)]};
+let db={version:2,index:0,layouts:[factory()]};
+// Remove only unchanged starter templates from older browser installations.
+function upgrade(d){
+ if(d.version===2)return d;
+ const old=factory();
+ old.name='Classic';old.buttons[4].label='Bag';
+ const prior=clone(old);prior.name='Tensura';
+ [...'zxcv'].forEach((c,i)=>prior.buttons.push(button('Skill '+(i+1),c,.565+i*.086,.147,'key','Lilac')));
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const selected=d.layouts[d.index];
+ const kept=d.layouts.filter(p=>!same(p,old)&&!same(p,prior));
+ if(kept.length<25)kept.unshift(factory());
+ return {version:2,index:Math.max(0,kept.indexOf(selected)),layouts:kept};
+}
 try{
  const d=JSON.parse(localStorage.getItem(storeKey));
- if(d&&Array.isArray(d.layouts)&&d.layouts.length<=25&&d.layouts.every(valid)&&Number.isInteger(d.index)&&d.layouts[d.index])db=d;
+ if(d&&Array.isArray(d.layouts)&&d.layouts.length<=25&&d.layouts.every(valid)&&Number.isInteger(d.index)&&d.layouts[d.index])db=upgrade(d);
 }catch{}
 let current=db.layouts[db.index],editing=false,draft=null;
 function save(){db.layouts[db.index]=current;try{localStorage.setItem(storeKey,JSON.stringify(db))}catch{toast('Storage blocked. Export a layout to keep it.')}}
@@ -278,6 +310,34 @@ function draw(){
    position(el,b);surface.appendChild(el);
  });
 }
+const android=false;
+let preview=false, destination=location.host;
+function localAddress(input){
+ const match=/^(?:http:\/\/)?([0-9]{1,3}(?:\.[0-9]{1,3}){3})(?::(\d{1,5}))?\/?$/i.exec(input.trim());
+ if(!match)return '';
+ const parts=match[1].split('.').map(Number),port=Number(match[2]||8765);
+ const [a,b,c,d]=parts;
+ if(parts.some(n=>n>255)||port<1024||port>65535)return '';
+ if(!(a===10||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===127&&b===0&&c===0&&d===1)))return '';
+ return parts.join('.')+':'+port;
+}
+if(android){
+ $('#pair').classList.add('app');
+ for(const id of ['hostLabel','codeLabel','preview','appNote'])$('#'+id).hidden=false;
+ $('#browserNote').hidden=$('#full').hidden=true;
+ $('#computer').required=true;
+ $('#pair h2').textContent='Connect to your PC';
+ $('#pair h2 + p').textContent='Start ThumbDeck on your PC, then enter the address and code.';
+ try{$('#computer').value=localStorage.getItem('last-host')||''}catch{}
+ $('#cable').onclick=()=>{
+   $('#computer').value='127.0.0.1';
+   $('#message').textContent='Use --usb on your computer. USB tethering uses the PC address instead.';
+   $('#pin').focus();
+ };
+ $('#preview').onclick=()=>{
+   unpair();preview=true;live=true;$('#pair').hidden=true;setStatus('Preview',true);draw();
+ };
+}
 // One tab retains the pairing key while reloading or reconnecting.
 let sid=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 try{sid=sessionStorage.getItem('thumbdeck-session')||sid;sessionStorage.setItem('thumbdeck-session',sid)}catch{}
@@ -291,10 +351,24 @@ function clearAll(){
   $$('.knob').forEach(e=>e.style.transform='');
   emit();
 }
+function unpair(){
+ clearTimeout(retryTimer);clearTimeout(timeoutTimer);
+ clearAll();
+ if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close();ws=null}
+ paired=live=preview=readyOnce=false;epoch=-1;
+ try{sessionStorage.removeItem('thumbdeck-was-paired')}catch{}
+ $('#pair').hidden=false;$('#pin').value='';$('#connect').disabled=false;$('#message').textContent='';
+}
 function connect(pin){
  clearTimeout(retryTimer);clearTimeout(timeoutTimer);
  if(ws){ws.onclose=null;ws.close()}
- const sock=ws=new WebSocket('ws://'+location.host+'/pad');
+ if(android){
+   destination=localAddress($('#computer').value);
+   if(!destination){$('#message').textContent='Enter the private IPv4 address shown on your computer.';return}
+ }
+ let sock;
+ try{sock=ws=new WebSocket('ws://'+destination+(android?'/android':'/pad'))}
+ catch{ $('#message').textContent='Connection unavailable. Check the address and network.';return }
  let rejected=false;
  $('#connect').disabled=true;$('#message').textContent='';
  timeoutTimer=setTimeout(()=>{if(ws===sock&&!paired)sock.close()},4500);
@@ -309,8 +383,9 @@ function connect(pin){
    }
    clearTimeout(timeoutTimer);
    lastAck=performance.now();
+   if(android&&!paired)try{localStorage.setItem('last-host',destination.replace(/:8765$/,''))}catch{}
    paired=true;readyOnce=true;try{sessionStorage.setItem('thumbdeck-was-paired','1')}catch{}
-   if(!$('#pair').hidden){$('#pin').blur();$('#pin').value='';$('#pair').hidden=true;draw()}
+   if(!$('#pair').hidden){$('#computer').blur();$('#pin').blur();$('#pin').value='';$('#pair').hidden=true;draw()}
    live=data.state!=='wait';
    if(data.epoch!==epoch){epoch=data.epoch;clearAll()}
    setStatus(data.state==='demo'?'Demo':live?'Live':'Focus Minecraft',live);
@@ -322,7 +397,7 @@ function connect(pin){
    if(readyOnce&&!rejected){
      setStatus('Reconnecting');retryTimer=setTimeout(()=>connect(''),1300);
    } else if(!rejected){
-     $('#message').textContent='Cannot reach the laptop. Check Wi-Fi and the terminal.';
+     $('#message').textContent='Cannot reach your computer. Check the network, cable and address.';
      $('#pair').hidden=false;
    }
  };
@@ -460,6 +535,13 @@ function modal(title,body,close=hide){
  $('#panel').scrollTop=0;
 }
 $('#pause').onclick=()=>{
+ if(android){
+   modal(preview?'Layout preview':'Controller paused',
+     '<p>'+(preview?'Try the controls and edit your layout without a PC.':'All controls released. Your game keeps running.')+'</p><div class="actions"><button id="pairAgain">'+(preview?'Connect to PC':'Disconnect')+'</button><button id="resume" class="primary">Resume</button></div>');
+   $('#pairAgain').onclick=()=>{hide();unpair()};
+   $('#resume').onclick=hide;
+   return;
+ }
  modal('Controller paused','<p>Held buttons released. Minecraft keeps running on your laptop.</p><div class="actions"><button class="primary" id="resume">Resume controls</button></div>');
  $('#resume').onclick=hide;
 };
@@ -505,9 +587,9 @@ function layouts(){
  $('#rename').onclick=()=>{current.name=$('#layoutName').value.trim()||current.name;selectLayout(db.index)};
  $('#copy').onclick=()=>{const p=clone(current);p.name=p.name.slice(0,19)+' copy';addProfile(p)};
  $('#new').onclick=()=>{
-   modal('New layout','<p>Pick a starting point. Your existing layouts are kept.</p><div class="actions"><button id="mod">Tensura</button><button id="base">Classic</button><button id="empty">Blank</button></div>',layouts);
-   $('#mod').onclick=()=>addProfile(factory(true));$('#base').onclick=()=>addProfile(factory(false));
-   $('#empty').onclick=()=>{const p=factory(false);p.name='Custom';p.buttons=[];addProfile(p);startEdit()};
+   modal('New layout','<p>Pick a starting point. Your existing layouts are kept.</p><div class="actions"><button id="base">Vanilla</button><button id="empty">Blank</button></div>',layouts);
+   $('#base').onclick=()=>addProfile(factory());
+   $('#empty').onclick=()=>{const p=factory();p.name='Custom';p.buttons=[];addProfile(p);startEdit()};
  };
  $('#del').onclick=()=>{
     if(db.layouts.length===1){toast('Keep at least one layout.');return}
@@ -515,6 +597,7 @@ function layouts(){
     $('#back').onclick=layouts;$('#remove').onclick=()=>{db.layouts.splice(db.index,1);selectLayout(0)};
  };
  $('#export').onclick=()=>{
+   if(android){prompt('ThumbDeck.export',JSON.stringify(current,null,2));return}
    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));
    a.href=url;a.download='ThumbDeck-'+(current.name.replace(/[^a-z0-9_-]/gi,'_'))+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
  };
@@ -554,7 +637,7 @@ $('#add').onclick=()=>{
  if(draft.buttons.length>=45){toast('This layout has 45 controls.');return}
  modal('Add control','<p>Drag the new control into position after applying.</p><div class="actions"><button id="keyBtn">Button</button><button id="stickBtn">Joystick</button><button id="hotBtn">Hotbar</button></div>');
  const insert=b=>{b.x=.5;b.y=.5;draft.buttons.push(b);draw();openControl(draft.buttons.length-1,true)};
- $('#keyBtn').onclick=()=>insert(button('Skill','r',.5,.5,'key','Lilac'));$('#stickBtn').onclick=()=>insert(stick());$('#hotBtn').onclick=()=>insert(hot());
+ $('#keyBtn').onclick=()=>insert(button('Custom','r',.5,.5,'key','Lilac'));$('#stickBtn').onclick=()=>insert(stick());$('#hotBtn').onclick=()=>insert(hot());
 };
 $('#list').onclick=()=>{
  modal('All controls','<p>Choose any control, even one covered by another.</p><div class="actions">'+draft.buttons.map((b,i)=>'<button data-id="'+i+'">'+(i+1)+' · '+esc(label(b))+'</button>').join('')+'</div>');
@@ -1099,7 +1182,8 @@ class Bridge:
                   "script-src 'unsafe-inline'; connect-src ws://%s; img-src data:; "
                   "frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n"
                   % (len(content), self.host)).encode() + content)
-            elif (first == 'GET /pad HTTP/1.1' and h.get('origin') == 'http://' + self.host
+            elif (((first == 'GET /pad HTTP/1.1' and h.get('origin') == 'http://' + self.host)
+                   or (first == 'GET /android HTTP/1.1' and h.get('origin') == 'http://127.0.0.1:8765'))
                   and h.get('upgrade', '').lower() == 'websocket'
                   and h.get('sec-websocket-version') == '13'
                   and 'upgrade' in h.get('connection', '').lower()):
@@ -1138,8 +1222,9 @@ async def run(args, ip, desktop):
     b = Bridge(desktop, '%s:%d' % (ip, args.port), args.demo)
     server = await asyncio.start_server(b.handle, ip, args.port, limit=8192, backlog=12)
     print('\nThumbDeck  |  ' + ('DEMO - no key or mouse events' if args.demo else 'Minecraft Java / ' + desktop.label))
-    print('Use only on private, trusted Wi-Fi. The local connection is unencrypted.')
-    print('Open on your phone   http://%s/' % b.host)
+    print('Use only on trusted networks or USB. The local connection is unencrypted.')
+    print('Android app address  %s' % b.host)
+    print('Or open in browser   http://%s/' % b.host)
     print('One-time code        %s' % b.pin)
     print('Keep this open. Ctrl+C stops. Restart to pair a new tab.\n', flush=True)
     loop = asyncio.get_running_loop()
@@ -1178,25 +1263,63 @@ def desktop_for(pick, demo):
     raise SystemExit('ThumbDeck supports Windows and Linux X11. Use --demo for a preview.')
 
 
+class USB:
+    """An opt-in ADB reverse tunnel for a single, already authorized USB phone."""
+
+    def __init__(self, port):
+        self.endpoint = 'tcp:%d' % port
+        self.tool = shutil.which('adb')
+        if not self.tool:
+            raise SystemExit('Direct USB needs Android Platform Tools (adb) on PATH. '
+                             'Alternatively enable USB tethering and run without --usb.')
+
+    def adb(self, *args):
+        return subprocess.run([self.tool, '-d', 'reverse', *args], capture_output=True,
+                              timeout=12, check=True, text=True)
+
+    def start(self):
+        try:
+            self.adb('--no-rebind', self.endpoint, self.endpoint)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise SystemExit('Direct USB setup failed. Connect one authorized USB phone, '
+                             'check adb devices or try a different --port.\n' +
+                             str(getattr(exc, 'stderr', '') or exc).strip())
+
+    def stop(self):
+        try:
+            self.adb('--remove', self.endpoint)
+        except (OSError, subprocess.SubprocessError):
+            print('USB tunnel unavailable for cleanup. Disconnect your USB cable.')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--bind', metavar='IP', help='private IPv4 address on the laptop, e.g. 192.168.1.7')
+    transport = p.add_mutually_exclusive_group()
+    transport.add_argument('--usb', action='store_true', help='direct cable via authorized Android Platform Tools')
+    transport.add_argument('--bind', metavar='IP', help='private IPv4 address on the laptop, e.g. 192.168.1.7')
     p.add_argument('--port', type=int, default=8765, help='local port from 1024 to 65535 (default 8765)')
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--pick', action='store_true', help='select a custom-titled Java window after 6 seconds')
     mode.add_argument('--demo', action='store_true', help='preview controls with no PC input')
     args = p.parse_args()
-    ip = args.bind or address()
+    ip = '127.0.0.1' if args.usb else (args.bind or address())
     try:
         addr = ipaddress.IPv4Address(ip)
     except ValueError:
         p.error('Use an IPv4 address, e.g. --bind 192.168.1.7')
     if not any(addr in net for net in PRIVATE) or not 1024 <= args.port <= 65535:
         p.error('Use a private Wi-Fi IP (--bind) and a port from 1024 to 65535.')
+    usb = USB(args.port) if args.usb else None
     desktop = desktop_for(args.pick, args.demo)
     try:
         desktop.select()
-        asyncio.run(run(args, ip, desktop))
+        if usb:
+            usb.start()
+        try:
+            asyncio.run(run(args, ip, desktop))
+        finally:
+            if usb:
+                usb.stop()
     except KeyboardInterrupt:
         print('\nThumbDeck stopped.')
     except OSError as e:
