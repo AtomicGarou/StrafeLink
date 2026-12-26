@@ -42,6 +42,8 @@ def wait_for(label, timeout=20):
             title = obj.get("content-desc") or obj.get("text")
             if not title:
                 continue
+            if "isn't responding" in title or "isn’t responding" in title:
+                raise RuntimeError("Android reported an unresponsive application")
             texts.append(title)
             if any(obj.get(a, "").strip().lower() in names for a in ("text", "content-desc")):
                 bounds = [int(n) for n in re.findall(r'\d+', obj.get("bounds"))]
@@ -86,6 +88,7 @@ try:
         time.sleep(1)
     except AssertionError:
         pass
+    wait_for("Try layout", timeout=30)
     capture("01-connect")
     tap("Use direct USB", (1370, 855))
     shell("input", "text", pin)

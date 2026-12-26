@@ -9,6 +9,9 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.view.Gravity;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 
@@ -30,6 +33,29 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Let Android draw and focus an inexpensive first frame before cold WebView startup.
+        final FrameLayout root = new FrameLayout(this);
+        final TextView loading = new TextView(this);
+        loading.setGravity(Gravity.CENTER);
+        loading.setText("ThumbDeck");
+        loading.setTextSize(24);
+        loading.setTextColor(Color.rgb(90, 242, 202));
+        loading.setBackgroundColor(Color.rgb(10, 16, 25));
+        root.addView(loading);
+        setContentView(root);
+        fullscreen();
+        root.post(new Runnable() {
+            @Override public void run() {
+                root.postOnAnimation(new Runnable() {
+                    @Override public void run() {
+                        if (!isFinishing() && !isDestroyed()) openController(root, loading);
+                    }
+                });
+            }
+        });
+    }
+
+    private void openController(final FrameLayout root, final TextView loading) {
         try (InputStream in = getAssets().open("controller.html");
                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buf = new byte[8192];
@@ -43,7 +69,7 @@ public final class MainActivity extends Activity {
         }
         view = new WebView(this);
         view.setBackgroundColor(Color.rgb(10, 16, 25));
-        setContentView(view);
+        root.addView(view, 0);
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -53,6 +79,9 @@ public final class MainActivity extends Activity {
         settings.setSupportMultipleWindows(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         view.setWebViewClient(new WebViewClient() {
+            @Override public void onPageCommitVisible(WebView w, String url) {
+                if (ROOT.equals(url)) root.removeView(loading);
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
                 return true; // Never open arbitrary pages inside this controller.
             }
