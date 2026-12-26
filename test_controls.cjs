@@ -12,7 +12,7 @@ const fake = {
   window: {addEventListener(){}}, location:{host:'127.0.0.1:8765'},
   sessionStorage: storage(), localStorage: storage(), setInterval(){}, setTimeout(){}, clearTimeout(){},
   requestAnimationFrame(cb){cb(); return 0},
-  WebSocket:class {constructor(){this.readyState=1;this.bufferedAmount=0;this.frames=[]}
+  WebSocket:class {constructor(url){this.url=url;this.readyState=1;this.bufferedAmount=0;this.frames=[]}
      send(packet){this.frames.push(JSON.parse(packet))}
      close(){this.readyState=3}
   }
@@ -35,6 +35,7 @@ class Element {
   setAttribute(){}
   setPointerCapture(){}
   blur(){}
+  focus(){}
   querySelector(s){return s==='.knob'?get('.knob'):this.children[Number(s.split('"')[1])]||get(s)}
   querySelectorAll(){return []}
   get offsetWidth(){return parseFloat(this.style['--w'])}
@@ -122,3 +123,36 @@ for(const [w,h] of [[640,236],[760,294],[812,315],[854,348],[960,354],[1024,620]
 }
 console.log('PASS  default layout geometry at seven landscape sizes');
 `);
+
+// Exercise the Android-only paths in the same controller with a fresh app context.
+for (const id of Object.keys(dom)) delete dom[id];
+const app=vm.createContext({...fake,localStorage:storage(),sessionStorage:storage()});
+vm.runInContext(js.replace('const android=false;', 'const android=true;'),app);
+vm.runInContext(String.raw`
+$('#overlay').hidden=true;
+$('#preview').onclick();
+assert(preview && live && !ws && $('#pair').hidden);
+assert.equal(current.name,'Vanilla');
+$('#pause').onclick();
+$('#pairAgain').onclick();
+assert(!preview && !live && !$('#pair').hidden);
+$('#computer').value='8.8.8.8';
+connect('123456');
+assert(!ws);
+$('#cable').onclick();
+assert.equal($('#computer').value,'127.0.0.1');
+connect('123456');
+assert.equal(ws.url,'ws://127.0.0.1:8765/android');
+ws.onopen();
+assert.equal(ws.frames[0].pin,'123456');
+ws.onmessage({data:JSON.stringify({epoch:3,state:'demo'})});
+assert.equal($('#status').textContent,'Demo');
+assert.equal(localStorage.getItem('last-host'),'127.0.0.1');
+$('#pause').onclick();
+$('#pairAgain').onclick();
+assert(!live && !ws && !paired && !$('#pair').hidden);
+$('#computer').value='192.168.4.17:8800';
+connect('012345');
+assert.equal(ws.url,'ws://192.168.4.17:8800/android');
+console.log('PASS  Android offline preview, USB, disconnect and LAN pairing');
+`,app);

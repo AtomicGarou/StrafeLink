@@ -5,6 +5,7 @@ import json
 import secrets
 import struct
 import unittest
+from unittest import mock
 
 import ThumbDeck as td
 
@@ -22,6 +23,33 @@ class Recorder(td.Demo):
 
     def move(self, dx, dy):
         self.events.append(('move', dx, dy))
+
+
+class USBTests(unittest.TestCase):
+    def test_missing_adb(self):
+        with mock.patch.object(td.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(SystemExit, "USB tethering"):
+                td.USB(8765)
+
+    def test_tunnel_lifetime(self):
+        with mock.patch.object(td.shutil, "which", return_value="adb"), \
+                mock.patch.object(td.subprocess, "run") as run:
+            tunnel = td.USB(8766)
+            tunnel.start()
+            tunnel.stop()
+        self.assertEqual([c.args[0] for c in run.call_args_list], [
+            ["adb", "-d", "reverse", "--no-rebind", "tcp:8766", "tcp:8766"],
+            ["adb", "-d", "reverse", "--remove", "tcp:8766"]])
+
+    def test_usb_loopback_cleanup_after_bind_error(self):
+        with mock.patch.object(td.sys, 'argv', ['ThumbDeck.py', '--usb', '--demo']), \
+                mock.patch.object(td, "USB") as usb, \
+                mock.patch.object(td.asyncio, "start_server", side_effect=OSError("in use")) as bind:
+            with self.assertRaisesRegex(SystemExit, "in use"):
+                td.main()
+        usb.return_value.start.assert_called_once_with()
+        self.assertEqual(bind.call_args.args[1:3], ('127.0.0.1', 8765))
+        usb.return_value.stop.assert_called_once_with()
 
 
 class BridgeTests(unittest.IsolatedAsyncioTestCase):
@@ -49,7 +77,7 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         self.r, self.w = await asyncio.open_connection('127.0.0.1', self.port)
         self.writers.append(self.w)
         req = ('GET %s HTTP/1.1\r\nHost: %s\r\n' % (path, self.b.host))
-        if path == '/pad':
+        if path in ('/pad', '/android'):
             req += ('Origin: %s\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n'
                     'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: %s\r\n' %
                     (origin or ('http://' + self.b.host), base64.b64encode(secrets.token_bytes(16)).decode()))
@@ -98,6 +126,21 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         second = dict(self.auth, session=secrets.token_hex(24))
         self.assertEqual((await self.pair(second))['error'], 'taken')
         self.assertEqual((await self.pair({'session': self.auth['session']}))['state'], 'live')
+
+    async def test_android_origin_and_pairing(self):
+        for origin in ['http://unrelated.test', 'http://127.0.0.1:8766']:
+            self.assertIn(b'404 Not Found', await self.request('/android', origin))
+        self.assertIn(b'101 Switching', await self.request('/android', 'http://127.0.0.1:8765'))
+        self.assertEqual(self.dev.events, [])
+        await self.write(self.auth)
+        msg = await self.read()
+        self.assertEqual(msg['state'], 'live')
+        self.e = msg['epoch']
+        await self.state(['w', 'space'])
+        self.assertIn(('space', True), self.dev.events)
+        self.assertIn(('w', True), self.dev.events)
+        await self.state([])
+        self.assertEqual(self.b.held, set())
 
     async def test_rate_limit(self):
         for _ in range(5):
