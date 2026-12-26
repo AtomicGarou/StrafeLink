@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import select
+from threading import Event, Thread
 import time
 import xml.etree.ElementTree as ET
 
@@ -69,6 +69,13 @@ helper = subprocess.Popen([sys.executable, "-u", "ThumbDeck.py", "--demo", "--bi
                           stdout=subprocess.PIPE, text=True)
 try:
     pin = next(line for line in helper.stdout if "One-time code" in line).split()[-1]
+    paired = Event()
+    def watch_helper():
+        for line in helper.stdout:
+            if "Phone paired." in line:
+                paired.set()
+                return
+    Thread(target=watch_helper, daemon=True).start()
     adb("reverse", "tcp:8765", "tcp:8765")
     shell("input", "keyevent", "82")
     print(shell("am", "start", "-W", "-n", "io.github.atomicgarou.thumbdeck/.MainActivity"))
@@ -87,10 +94,9 @@ try:
     if "mInputShown=true" in shell("dumpsys", "input_method"):
         shell("input", "keyevent", "4")
         time.sleep(1)
-    if not select.select([helper.stdout], [], [], 3)[0]:
+    if not paired.wait(3):
         tap("Connect controller", (864, 740))
-    assert select.select([helper.stdout], [], [], 8)[0], "Helper did not confirm the pairing"
-    assert "Phone paired." in helper.stdout.readline()
+    assert paired.wait(8), "Helper did not confirm the pairing"
     print("PASS Android client paired with the PC helper over adb reverse.", flush=True)
     time.sleep(1)
     capture("02-vanilla")
