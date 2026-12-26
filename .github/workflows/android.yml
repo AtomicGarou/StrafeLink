@@ -29,3 +29,44 @@ jobs:
           path: android/out/ThumbDeck.apk
           if-no-files-found: error
           retention-days: 30
+
+  emulator:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ThumbDeck-Android
+          path: android/out
+      - name: Install on a disposable Android 15 emulator and test pairing
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          image='system-images;android-35;google_apis;x86_64'
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          if [ ! -w /dev/kvm ]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          sdkmanager "$image" "emulator" > /dev/null
+          echo no | avdmanager create avd -n thumbdeck -k "$image" --device pixel_5
+          emulator -avd thumbdeck -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-metrics -memory 2048 > "$RUNNER_TEMP/avd.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" || true' EXIT
+          for attempt in {1..120}; do
+            if ! kill -0 "$emulator_pid"; then tail -60 "$RUNNER_TEMP/avd.log"; exit 1; fi
+            if adb -e shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 2
+          done
+          adb -e shell getprop sys.boot_completed | grep -q 1
+          sleep 5
+          python3 android/smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Emulator-screens
+          path: screens/*.png
+          retention-days: 3
