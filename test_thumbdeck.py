@@ -1,0 +1,172 @@
+"""Run with python3 -m unittest -v on an isolated loopback server. No X server required."""
+import asyncio
+import base64
+import json
+import secrets
+import struct
+import unittest
+
+import ThumbDeck as td
+
+
+class Recorder(td.Demo):
+    def __init__(self):
+        self.events = []
+        self.focus = True
+
+    def active(self):
+        return self.focus
+
+    def key(self, name, pressed):
+        self.events.append((name, pressed))
+
+    def move(self, dx, dy):
+        self.events.append(('move', dx, dy))
+
+
+class BridgeTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.dev = Recorder()
+        self.b = td.Bridge(self.dev, '')
+        self.server = await asyncio.start_server(self.b.handle, '127.0.0.1', 0, limit=8192)
+        self.port = self.server.sockets[0].getsockname()[1]
+        self.b.host = '127.0.0.1:%d' % self.port
+        self.auth = dict(pin=self.b.pin, session=secrets.token_hex(24))
+        self.writers = []
+        self.watch = asyncio.create_task(self.b.watch())
+
+    async def asyncTearDown(self):
+        self.b.disconnect()
+        self.watch.cancel()
+        await asyncio.gather(self.watch, return_exceptions=True)
+        for w in self.writers:
+            w.close()
+            await w.wait_closed()
+        self.server.close()
+        await self.server.wait_closed()
+
+    async def request(self, path='/pad', origin=None):
+        self.r, self.w = await asyncio.open_connection('127.0.0.1', self.port)
+        self.writers.append(self.w)
+        req = ('GET %s HTTP/1.1\r\nHost: %s\r\n' % (path, self.b.host))
+        if path == '/pad':
+            req += ('Origin: %s\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n'
+                    'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: %s\r\n' %
+                    (origin or ('http://' + self.b.host), base64.b64encode(secrets.token_bytes(16)).decode()))
+        self.w.write((req + '\r\n').encode())
+        await self.w.drain()
+        return await asyncio.wait_for(self.r.readuntil(b'\r\n\r\n'), 2)
+
+    async def write(self, data):
+        raw = json.dumps(data).encode()
+        mask = secrets.token_bytes(4)
+        header = bytes([129, len(raw) | 128]) if len(raw) < 126 else b'\x81\xfe'+struct.pack('!H', len(raw))
+        self.w.write(header + mask + bytes(c ^ mask[i % 4] for i, c in enumerate(raw)))
+        await self.w.drain()
+
+    async def read(self):
+        header = await asyncio.wait_for(self.r.readexactly(2), 2)
+        self.assertEqual(header[0], 129)
+        self.assertLess(header[1], 126)
+        return json.loads(await self.r.readexactly(header[1]))
+
+    async def pair(self, auth=None):
+        self.assertIn(b'101 Switching', await self.request())
+        await self.write(self.auth if auth is None else auth)
+        msg = await self.read()
+        self.e = msg.get('epoch')
+        return msg
+
+    async def state(self, keys, dx=0, dy=0):
+        await self.write(dict(k=keys, e=self.e, x=dx, y=dy))
+        await asyncio.sleep(.03)
+
+    async def test_page_is_self_contained_and_pin_private(self):
+        headers = await self.request('/')
+        page = await self.r.read()
+        self.assertIn(b'Content-Security-Policy', headers)
+        self.assertEqual(page, td.PAGE.encode())
+        self.assertNotIn(b'<script src=', page)
+        self.assertIn(b'404 Not Found', await self.request('/ThumbDeck.py'))
+        self.assertIn(b'404 Not Found', await self.request(origin='http://unrelated.test'))
+
+    async def test_pair_wrong_code_lock_and_reconnect(self):
+        wrong = str((int(self.b.pin) + 1) % 1000000).zfill(6)
+        self.assertEqual((await self.pair(dict(self.auth, pin=wrong)))['error'], 'wrong')
+        self.assertEqual((await self.pair())['state'], 'live')
+        self.assertIsNone(self.b.pin)
+        second = dict(self.auth, session=secrets.token_hex(24))
+        self.assertEqual((await self.pair(second))['error'], 'taken')
+        self.assertEqual((await self.pair({'session': self.auth['session']}))['state'], 'live')
+
+    async def test_rate_limit(self):
+        for _ in range(5):
+            msg = await self.pair(dict(self.auth, pin='bad'))
+        self.assertEqual(msg['error'], 'slow')
+        self.assertEqual((await self.pair())['error'], 'slow')
+
+    async def test_simultaneous_hold_motion_release(self):
+        await self.pair()
+        keys = ['w', 'd', 'ctrl', 'mouse1', 'space']
+        await self.state(keys, 31, -7)
+        await self.state(keys)
+        await self.state([])
+        self.assertEqual(self.dev.events[0], ('ctrl', True))
+        self.assertEqual(self.dev.events[-1], ('ctrl', False))
+        self.assertIn(('move', 31, -7), self.dev.events)
+        for k in keys:
+            self.assertEqual(self.dev.events.count((k, True)), 1)
+            self.assertEqual(self.dev.events.count((k, False)), 1)
+
+    async def test_focus_and_obsolete_input(self):
+        self.dev.focus = False
+        self.assertEqual((await self.pair())['state'], 'wait')
+        await self.state(['w'])
+        self.assertFalse(self.dev.events)
+        self.dev.focus = True
+        self.e = (await self.read())['epoch']
+        await self.state(['mouse2'])
+        self.dev.focus = False
+        self.assertEqual((await self.read())['state'], 'wait')
+        self.assertIn(('mouse2', False), self.dev.events)
+        self.dev.focus = True
+        fresh = (await self.read())['epoch']
+        await self.state(['a'])
+        self.assertNotIn(('a', True), self.dev.events)
+        self.e = fresh
+        await self.state(['d'])
+        self.assertIn(('d', True), self.dev.events)
+
+    async def test_watchdog_drops_stale_hold(self):
+        await self.pair()
+        await self.state(['w', 'shift'])
+        await asyncio.sleep(.75)
+        self.assertEqual(self.b.held, set())
+        self.assertIn(('shift', False), self.dev.events)
+        await self.state(['w'])
+        self.assertEqual(self.b.held, set())
+
+    async def test_socket_closed_releases_inputs(self):
+        await self.pair()
+        await self.state(['mouse1'])
+        self.w.close()
+        await asyncio.sleep(.06)
+        self.assertEqual(self.dev.events[-1], ('mouse1', False))
+
+    async def test_bad_input_disarms(self):
+        for keys, dx in [(['Super_L'], 0), (['w'], 888), (['a', 9], 0)]:
+            await self.pair()
+            await self.state(['w'])
+            await self.state(keys, dx)
+            self.assertIsNone(self.b.peer)
+            self.assertEqual(self.b.held, set())
+
+    async def test_reject_unmasked_frames(self):
+        await self.pair()
+        self.w.write(b'\x81\x02{}')
+        await self.w.drain()
+        self.assertEqual(await asyncio.wait_for(self.r.read(), 1), b'')
+
+
+if __name__ == '__main__':
+    unittest.main()
