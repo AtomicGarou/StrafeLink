@@ -23,6 +23,9 @@ def capture(name):
 def wait_for(label, timeout=20):
     end = time.monotonic() + timeout
     texts = []
+    names = {label.lower()}
+    if label == "Edit layout":
+        names.add("edit")
     while time.monotonic() < end:
         xml = shell("uiautomator", "dump", "/sdcard/deck-view.xml")
         if "dumped" not in xml:
@@ -30,11 +33,11 @@ def wait_for(label, timeout=20):
         tree = ET.fromstring(shell("cat", "/sdcard/deck-view.xml"))
         texts = []
         for obj in tree.iter("node"):
-            title = obj.get("text") or obj.get("content-desc")
+            title = obj.get("content-desc") or obj.get("text")
             if not title:
                 continue
             texts.append(title)
-            if label.lower() == title.strip().lower():
+            if title.strip().lower() in names:
                 bounds = [int(n) for n in re.findall(r'\d+', obj.get("bounds"))]
                 if len(bounds) == 4:
                     x1, y1, x2, y2 = bounds
@@ -56,6 +59,12 @@ try:
     shell("input", "keyevent", "82")
     print(shell("am", "start", "-W", "-n", "io.github.atomicgarou.thumbdeck/.MainActivity"))
     time.sleep(4)
+    # Android displays a system instructions bubble on first immersive launch.
+    try:
+        shell("input", "tap", *wait_for("Got it", timeout=5))
+        time.sleep(1)
+    except AssertionError:
+        pass
     capture("01-connect")
     tap("Try layout")
     wait_for("Vanilla")
