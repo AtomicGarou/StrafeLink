@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ThumbDeck 1.3 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
+"""ThumbDeck 1.4 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
 
 Windows: py -3 ThumbDeck.py       Linux: python3 ThumbDeck.py
 On the same trusted Wi-Fi or a USB tether, open the printed http:// address in Chrome on your phone. Enter the code once,
@@ -151,6 +151,21 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 #pair.app #cable:active{opacity:.6}
 @media(max-height:315px){#pair.app .brand{display:none}#pair.app p.note{margin:4px 0 0}}
 @media(max-width:460px){#pair.app .entry{grid-template-columns:1fr}#pair.app .tools{flex-wrap:wrap}}
+.key.panel{border-radius:clamp(3px,calc(var(--h)*.09),11px);border:1px solid color-mix(in srgb,var(--t) 43%,#253646);background:linear-gradient(150deg,color-mix(in srgb,var(--t) 12%,#091420),#0b1420df);box-shadow:inset 0 1px #ffffff0d,0 3px 5px #02070b66}
+.key .word{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96%;font-size:clamp(9px,min(calc(var(--w)*.74 / var(--chars)),calc(var(--h)*.44)),28px);font-weight:650;letter-spacing:.01em}
+.key.panel.held,.key.modeOn{color:#08131e;background:var(--t);border-color:#ffffffaa;box-shadow:0 0 16px #5af2ca30}
+.key.isToggle:before{content:"";position:absolute;right:9%;top:10%;width:5px;height:5px;border-radius:50%;background:currentColor}
+.editing .key.stowed{outline-color:#bda0ff}
+#typing .card{width:min(660px,99%);padding:12px}
+#typing .card div{display:flex;justify-content:center;gap:5px;margin:4px 0}
+#typing button{flex:1;max-width:13%;min-width:0;padding:0;height:clamp(29px,13vh,60px);touch-action:none}
+#typing div:last-child button{max-width:none}
+#typing button.held{color:#08131e;background:var(--a)}
+#panel details{grid-column:1/-1}
+#panel summary{padding:8px 0;cursor:pointer;color:var(--a);font-weight:600}
+#panel .sticky{position:sticky;bottom:-1px;background:#101b29;box-shadow:0 -6px 12px #101b29;padding:6px 0}
+#panel .shortcuts{margin:10px 0;display:flex;gap:8px}
+#panel .shortcuts button{flex:1}
 </style>
 </head>
 <body>
@@ -172,6 +187,7 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 <div id="surfaceWrap"><div id="surface"></div></div>
 </div>
 <div id="rotate" class="layer"><div class="card"><div id="turn"></div><h2>Turn your phone sideways</h2><p>Keep Minecraft in focus on your laptop. Use both thumbs to play.</p><button class="primary" id="turnFull">Go fullscreen</button></div></div>
+<div id="typing" class="layer" hidden></div>
 <div id="overlay" class="layer" hidden><section id="panel" class="card" role="dialog" aria-modal="true"></section></div>
 <div id="pair" class="layer"><form class="card" id="pairForm" autocomplete="off">
 <div class="brand"></div>
@@ -224,8 +240,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const clamp=(n,l,h)=>Math.min(h,Math.max(l,n));
 const clone=x=>JSON.parse(JSON.stringify(x));
 const colors={Mint:'#5af2ca',Sky:'#7fcaff',Coral:'#ff947e',Lilac:'#bda0ff',Gold:'#ffcf76',Ice:'#bdcfe6',Rose:'#ff96c3'};
-const symbols=['key','sword','use','jump','sneak','sprint','bag','menu','swap','star','bolt','shield','cross','pause','full','add'];
-const keys={mouse1:'Left click',mouse2:'Right click',mouse3:'Middle click',space:'Space',ctrl:'Left Ctrl',shift:'Left Shift',esc:'Esc',tab:'Tab',f3:'F3',f5:'F5',up:'↑',down:'↓',left:'←',right:'→',bracketleft:'[',bracketright:']',period:'.',comma:',',minus:'-',equal:'='};
+const symbols=['text','key','sword','use','jump','sneak','sprint','bag','menu','swap','star','bolt','shield','cross','pause','full','add'];
+const keys={mouse1:'Left click',mouse2:'Right click',mouse3:'Middle click',space:'Space',ctrl:'Left Ctrl',shift:'Left Shift',esc:'Esc',tab:'Tab',f3:'F3',f4:'F4',f5:'F5',enter:'Enter',backspace:'Backspace',up:'↑',down:'↓',left:'←',right:'→',bracketleft:'[',bracketright:']',period:'.',comma:',',minus:'-',equal:'='};
 for(const c of 'abcdefghijklmnopqrstuvwxyz0123456789')keys[c]=c.toUpperCase();
 const short={mouse1:'LMB',mouse2:'RMB',mouse3:'MMB',ctrl:'Ctrl',shift:'Shift',space:'␣'};
 function base(type,x,y,size,tone){return{type,x,y,size,tone,opacity:100}}
@@ -249,14 +265,142 @@ function factory(swipePair=true){
  if(swipePair)for(const b of buttons)if(b.key==='ctrl'||b.key==='shift')b.mode='swipe';
  return {name:'Vanilla',sensitivity:135,invert:false,tap:true,vibe:false,dead:18,hints:true,buttons};
 }
+// Imported coordinates are data. Parse only numbers, fixed variables and arithmetic.
+function mojoCoordinate(expr,vars){
+ if(Number.isFinite(expr))return expr;
+ if(typeof expr!=='string'||expr.length>8192)throw Error('Bad coordinate');
+ const token=/\s*(?:([0-9]+(?:\.[0-9]*)?|\.[0-9]+)([Ee][+-]?\d+)?|\$\{([a-z_]+)\}|(px|[()+*/-]))/y;
+ let value,kind,at=0,count=0;
+ const text=expr.trim();
+ function advance(){
+   if(at>=text.length){kind='end';return}
+   token.lastIndex=at;
+   const m=token.exec(text);
+   if(!m||++count>2048)throw Error('Bad expression');
+   at=token.lastIndex;
+   if(m[4]){kind=m[4];return}
+   kind='number';value=m[3]?vars[m[3]]:Number(m[1]+(m[2]||''));
+   if(!Number.isFinite(value))throw Error('Unknown number');
+ }
+ function atom(depth){
+   if(depth>20)throw Error('Too deep');
+   if(kind==='+'||kind==='-'){const sign=kind;advance();return (sign==='-'?-1:1)*atom(depth+1)}
+   if(kind==='px'){advance();if(kind!=='(')throw Error('Missing px argument')}
+   if(kind==='('){
+     advance();const v=sum(depth+1);
+     if(kind!==')')throw Error('Missing close');
+     advance();return v;
+   }
+   if(kind!=='number')throw Error('Missing number');
+   const v=value;advance();return v;
+ }
+ function product(depth){
+   let n=atom(depth);
+   while(kind==='*'||kind==='/'){const op=kind;advance();const v=atom(depth);n=op==='*'?n*v:n/v}
+   return n;
+ }
+ function sum(depth){
+   let n=product(depth);
+   while(kind==='+'||kind==='-'){const op=kind;advance();n+=(op==='+'?1:-1)*product(depth)}
+   return n;
+ }
+ advance();const result=sum(0);
+ if(kind!=='end'||!Number.isFinite(result))throw Error('Invalid coordinate');
+ return result;
+}
+const special={keyboard:'Touch keyboard',gui:'Show / hide controls',precision:'Precision mouse',drawer:'Open / close drawer'};
+const bindings={...keys,...special};
+const isSpecial=k=>Object.prototype.hasOwnProperty.call(special,k);
+const boundKeys=b=>isSpecial(b.key)?[]:[b.key,...(b.also||[])];
+const mojoKeyCodes={'-1':'keyboard','-2':'gui','-3':'mouse1','-4':'mouse2','-5':'precision','-6':'mouse3',
+ 32:'space',44:'comma',45:'minus',46:'period',61:'equal',91:'bracketleft',93:'bracketright',
+ 256:'esc',257:'enter',258:'tab',259:'backspace',262:'right',263:'left',264:'down',265:'up',
+ 292:'f3',293:'f4',294:'f5',340:'shift',341:'ctrl',344:'shift',345:'ctrl'};
+function mappedCode(n){
+ if(!Number.isInteger(n))return undefined;
+ if((n>=65&&n<=90)||(n>=48&&n<=57))return String.fromCharCode(n).toLowerCase();
+ return mojoKeyCodes[n];
+}
+// Rectangular keys use independent screen fractions on both axes.
+function panelKey(label,key,x,y,w,h,mode='hold',tone='Ice',also=[]){
+ return {...button(label,key,x/760,y/294,'text',tone,h,'panel'),width:w,mode,also};
+}
+function mojoPad(){
+ const k=panelKey,buttons=[];
+ const utility=[['Keys','keyboard'],['GUI','gui'],['Chat','t'],['Tab','tab'],['3rd','f5'],['More','drawer']];
+ utility.forEach(([s,key],i)=>buttons.push(k(s,key,36+i*59,22,54,34,'hold',isSpecial(key)?'Sky':'Ice')));
+ buttons.push(k('Mouse','precision',523,22,65,34,'hold','Sky'),k('Esc','esc',447,22,54,34));
+ const drawer=[['Debug','f3'],['Drop','q'],['Swap','f'],['Pick','mouse3']];
+ drawer.forEach(([s,key],i)=>buttons.push({...k(s,key,36+i*59,61,54,34,'hold','Lilac'),inDrawer:true}));
+ const pad=[['↖','w',0,0,['a']],['▲','w',1,0],['↗','w',2,0,['d']],
+  ['◀','a',0,1],['■','shift',1,1],['▶','d',2,1],
+  ['↙','s',0,2,['a']],['▼','s',1,2],['↘','s',2,2,['d']]];
+ pad.forEach(([s,key,col,row,also])=>buttons.push(k(s,key,40+64*col,131+64*row,61,61,key==='shift'?'toggle':'swipe',key==='shift'?'Gold':also?'Ice':'Mint',also)));
+ buttons.push(k('Sprint','ctrl',243,259,70,61,'hold','Mint'),
+  k('SEC','mouse2',614,51,92,90,'hold','Sky'),k('PRI','mouse1',710,51,92,90,'hold','Coral'));
+ for(let n=1;n<=9;n++)buttons.push(k(String(n),String(n),551+45*((n-1)%5),126+45*Math.floor((n-1)/5),42,41,'swipe'));
+ buttons.push(k('Inv','e',731,171,42,41,'hold','Gold'),k('Sneak','shift',585,248,98,80,'hold','Ice'),k('Jump','space',698,248,110,80,'hold','Mint'));
+ return {...factory(),name:'Mojo pad',buttons};
+}
+// Pack close to the requested top-left without burying buttons that overlapped
+// on the source phone. The largest controls get their original positions first.
+function fitPanels(buttons){
+ const placed=[];
+ for(const b of buttons.slice().sort((a,b)=>b.width*b.size-a.width*a.size)){
+   const w=b.width,h=b.size;
+   const x0=clamp(b.x*760-w/2,4,756-w),y0=clamp(b.y*294-h/2,4,290-h);
+   const xs=[x0,4,756-w],ys=[y0,4,290-h];
+   for(const r of placed){xs.push(r.x-w-2,r.x+r.w+2);ys.push(r.y-h-2,r.y+r.h+2)}
+   let dist=Infinity,best;
+   for(const x of xs)for(const y of ys){
+     const d=(x-x0)**2+(y-y0)**2;
+     if(d>=dist||x<4||y<4||x+w>756||y+h>290)continue;
+     if(placed.some(r=>x<r.x+r.w+1&&x+w+1>r.x&&y<r.y+r.h+1&&y+h+1>r.y))continue;
+     best={x,y,w,h};dist=d;
+   }
+   if(!best)throw Error('Too crowded');
+   b.x=(best.x+w/2)/760;b.y=(best.y+h/2)/294;placed.push(best);
+ }
+}
+function importMojo(data,name){
+ const rows=data.mControlDataList;
+ if(data.version!==3||!Array.isArray(rows)||!rows.length||rows.length>45||
+    data.mDrawerDataList?.length||data.mJoystickDataList?.length)throw Error('Use a v3 button layout');
+ const sw=1000,sh=460,scale=100;
+ const buttons=rows.map(r=>{
+   if(!r||typeof r.name!=='string'||!Array.isArray(r.keycodes)||r.keycodes.length>4||
+      !Number.isFinite(r.width)||!Number.isFinite(r.height)||r.width<=0||r.height<=0)throw Error('Invalid button');
+   const codes=[...new Set(r.keycodes.filter(n=>n!==0).map(mappedCode))];
+   if(!codes.length||codes.includes(undefined)||(codes.length>1&&codes.some(isSpecial)))throw Error('Unsupported key');
+   const [key,...also]=codes;
+   const vars={screen_width:sw,screen_height:sh,margin:2,preferred_scale:scale,width:r.width,height:r.height};
+   const x=mojoCoordinate(r.dynamicX??r.x,vars),y=mojoCoordinate(r.dynamicY??r.y,vars);
+   const mode=isSpecial(key)?'hold':r.isToggle?'toggle':r.isSwipeable?'swipe':'hold';
+   const tone=key==='mouse1'?'Coral':key==='mouse2'||isSpecial(key)?'Sky':
+     ['w','a','s','d'].includes(key)?'Mint':mode==='toggle'?'Gold':'Ice';
+   const b=panelKey(r.name.slice(0,14),key,(x+r.width/2)/sw*760,(y+r.height/2)/sh*294,
+     clamp(Math.round(r.width*760/sw),28,300),clamp(Math.round(r.height*294/sh),22,200),mode,tone,also);
+   b.opacity=clamp(Math.round((r.opacity??1)*100),15,100);
+   b.hideable=r.isHideable!==false;
+   b.look=!!r.passThruEnabled;
+   return b;
+ });
+ fitPanels(buttons);
+ return {...factory(),name:name.replace(/\.json$/i,'').trim().slice(0,24)||'Imported pad',buttons,hints:false};
+}
+
 function valid(p){
  const num=(v,l,h)=>Number.isFinite(v)&&v>=l&&v<=h;
  const str=(s,n)=>typeof s==='string'&&s.length<=n;
  const one=(v,obj)=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(obj,v);
  const many=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(k=>one(k,keys));
  return p&&str(p.name,24)&&p.name.trim()&&num(p.sensitivity,10,400)&&num(p.dead,5,55)&&
- ['invert','tap','vibe','hints'].every(k=>typeof p[k]==='boolean')&&Array.isArray(p.buttons)&&p.buttons.length<=45&&p.buttons.every(b=>b&&num(b.x,0,1)&&num(b.y,0,1)&&num(b.size,24,240)&&num(b.opacity,15,100)&&one(b.tone,colors)&&
- ((b.type==='key'&&str(b.label,14)&&one(b.key,keys)&&symbols.includes(b.icon)&&['tile','round'].includes(b.shape)&&['hold','toggle','swipe'].includes(b.mode))||
+ ['invert','tap','vibe','hints'].every(k=>typeof p[k]==='boolean')&&Array.isArray(p.buttons)&&p.buttons.length<=45&&p.buttons.every(b=>b&&num(b.x,0,1)&&num(b.y,0,1)&&num(b.size,20,240)&&num(b.opacity,15,100)&&one(b.tone,colors)&&
+ ((b.type==='key'&&str(b.label,14)&&one(b.key,bindings)&&symbols.includes(b.icon)&&['tile','round','panel'].includes(b.shape)&&
+   (b.width===undefined||num(b.width,20,360))&&
+   (b.also===undefined||(Array.isArray(b.also)&&b.also.length<=3&&b.also.every(k=>one(k,keys))))&&
+   ['hideable','look','inDrawer'].every(k=>b[k]===undefined||typeof b[k]==='boolean')&&
+   (!isSpecial(b.key)||(b.mode==='hold'&&!b.also?.length))&&['hold','toggle','swipe'].includes(b.mode))||
  (b.type==='stick'&&many(b.dirs,4))||(b.type==='hot'&&many(b.slots,9))));
 }
 const storeKey='thumbdeck-v1';
@@ -285,32 +429,44 @@ const controls=()=>editing?draft:current;
 function position(el,b){
  const w=surface.clientWidth,h=surface.clientHeight,u=Math.min(w/760,h/294);
  let bh=clamp(b.size*u,Math.min(30,h*.20),h*.86),bw=bh;
- if(b.type==='hot')bw=Math.min(w*.96,bh*7.7);
+ if(b.type==='key'&&b.width!==undefined){
+   bw=b.width*w/760;bh=b.size*h/294;
+ }else if(b.type==='hot')bw=Math.min(w*.96,bh*7.7);
  el.style.setProperty('--h',bh+'px');el.style.setProperty('--w',bw+'px');
  el.style.left=clamp(b.x*w-bw/2,4,w-bw-4)+'px';
  el.style.top=clamp(b.y*h-bh/2,4,h-bh-4)+'px';
 }
-function label(b){return b.type==='stick'?'Joystick':b.type==='hot'?'Hotbar':b.label||keys[b.key]}
+function label(b){return b.type==='stick'?'Joystick':b.type==='hot'?'Hotbar':b.label||bindings[b.key]}
 function draw(){
  const p=controls();
  $('#profile').innerHTML=svg('layers')+'<span>'+esc(current.name)+'</span>'+svg('down');
  $('#playBar').hidden=editing;$('#editBar').hidden=!editing;
  $('#pad').classList.toggle('editing',editing);
  surface.replaceChildren();
- if(!editing&&p.hints){
+ if(!editing&&p.hints&&!hiddenControls){
    surface.innerHTML='<div id="guide">'+svg('cross')+'<span>SWIPE TO LOOK</span>'+(p.tap?'<small>Tap to click</small>':'')+'</div>';
  }
  p.buttons.forEach((b,i)=>{
    const el=document.createElement('div');
    el.className='key '+(b.type==='key'?'action':b.type)+(b.shape==='round'?' round':'')+(b.type==='key'&&b.mode==='swipe'?' swipeable':'');
+   if(b.type==='key'){
+     const keep=b.key==='gui'||b.key==='drawer';
+     el.hidden=!editing&&!keep&&((hiddenControls&&b.hideable!==false)||(b.inDrawer&&!drawerOpen));
+     el.classList.toggle('modeOn',(b.key==='gui'&&hiddenControls)||(b.key==='drawer'&&drawerOpen)||(b.key==='precision'&&precision));
+     el.classList.toggle('stowed',!!b.inDrawer);
+     el.classList.toggle('isToggle',b.mode==='toggle'&&b.icon==='text');
+   }
    el.setAttribute('aria-label',label(b));el.setAttribute('role','button');el.dataset.i=i;
    el.style.setProperty('--t',colors[b.tone]);el.style.opacity=b.opacity/100;
    if(b.type==='stick')el.innerHTML=svg('stick')+'<div class="knob"></div>';
    if(b.type==='hot')el.innerHTML=b.slots.map((k,j)=>'<i data-slot="'+j+'">'+esc(short[k]||keys[k])+'</i>').join('');
    if(b.type==='key'){
-     el.innerHTML=(b.icon==='key'?'<b>'+esc(short[b.key]||keys[b.key])+'</b>':svg(b.icon))+
+     if(b.icon==='text'){
+       el.style.setProperty('--chars',Math.max(.9,label(b).length*.61));
+       el.innerHTML='<b class="word">'+esc(label(b))+'</b>';
+     }else el.innerHTML=(b.icon==='key'?'<b>'+esc(short[b.key]||bindings[b.key])+'</b>':svg(b.icon))+
        '<small>'+esc(b.label)+(b.mode==='toggle'?' •':'')+'</small>';
-     if(b.icon==='key'&&(short[b.key]||keys[b.key]).length>2)el.firstChild.style.fontSize='calc(var(--h)*.23)';
+     if(b.icon==='key'&&(short[b.key]||bindings[b.key]).length>2)el.firstChild.style.fontSize='calc(var(--h)*.23)';
    }
    position(el,b);surface.appendChild(el);
  });
@@ -350,8 +506,43 @@ let ws=null,paired=false,live=false,epoch=-1,lastAck=0,retryTimer,timeoutTimer,r
 function setStatus(s,good=false){$('#status').textContent=s;$('#status').classList.toggle('good',good)}
 const touches=new Map(),toggles=new Set();
 let mx=0,my=0,raf=0,editDrag=null;
+let hiddenControls=false,drawerOpen=false,precision=false;
+function resetLayers(){
+ hiddenControls=drawerOpen=precision=false;
+ $('#typing').hidden=true;
+}
+function panelAction(key){
+ clearAll();buzz();
+ if(key==='keyboard'){openKeyboard();return}
+ if(key==='gui')hiddenControls=!hiddenControls;
+ if(key==='drawer')drawerOpen=!drawerOpen;
+ if(key==='precision'){
+   precision=!precision;
+   toast(precision?'Precision mouse on':'Normal sensitivity');
+ }
+ draw();
+}
+function openKeyboard(){
+ const layout=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm,.-'];
+ const cap=(key,title=key.toUpperCase())=>'<button data-key="'+key+'">'+title+'</button>';
+ const wrap=arr=>'<div>'+arr.join('')+'</div>';
+ const kb=$('#typing');
+ kb.innerHTML='<section class="card">'+layout.map(row=>wrap([...row].map(k=>cap(k)))).join('')+
+   wrap([cap('shift','Shift'),cap('space','Space'),cap('backspace','⌫'),cap('enter','Enter'),'<button class="primary" id="closeKeys">Done</button>'])+'</section>';
+ kb.hidden=false;
+ $('#closeKeys').onclick=()=>{clearAll();kb.hidden=true};
+ kb.onpointerdown=e=>{
+   const el=e.target.closest('[data-key]');
+   if(!el||!live)return;
+   e.preventDefault();kb.setPointerCapture(e.pointerId);
+   touches.set(e.pointerId,{type:'typing',keys:[el.dataset.key],highlight:el,el});
+   buzz();highlight();emit();
+ };
+ kb.onpointerup=kb.onpointercancel=kb.onlostpointercapture=pointerUp;
+}
+
 function clearAll(){
-  touches.clear();toggles.clear();mx=my=0;editDrag=null;
+  $('#typing').hidden=true;touches.clear();toggles.clear();mx=my=0;editDrag=null;
   $$('.held').forEach(e=>e.classList.remove('held'));
   $$('.knob').forEach(e=>e.style.transform='');
   emit();
@@ -413,7 +604,7 @@ function emit(){
  if(ws.bufferedAmount>4096){mx=my=0;ws.close();return}
  const held=new Set();
  if(live&&!editing&&$('#overlay').hidden&&!document.hidden){
-   toggles.forEach(i=>held.add(current.buttons[i].key));
+   toggles.forEach(i=>boundKeys(current.buttons[i]).forEach(k=>held.add(k)));
    for(const p of touches.values())for(const k of p.keys)held.add(k);
  }
  const x=live?clamp(Math.trunc(mx),-512,512):0;
@@ -461,7 +652,7 @@ function swipeTo(p,target){
  const el=hit?.parentNode===surface?hit:null;
  if(el===p.highlight)return;
  p.el=p.highlight=el;
- p.keys=el?[current.buttons[Number(el.dataset.i)].key]:[];
+ p.keys=el?boundKeys(current.buttons[Number(el.dataset.i)]):[];
  if(el)buzz();
  highlight();
  emit();
@@ -478,6 +669,7 @@ function pointerDown(e){
  }
  if(!live){toast(paired?'Switch to Minecraft on the laptop':'Waiting for the laptop');return}
  if(!$('#overlay').hidden||!$('#pair').hidden)return;
+ if(b?.type==='key'&&isSpecial(b.key)){panelAction(b.key);return}
  if(el&&b.mode!=='swipe'&&[...touches.values()].some(t=>t.el===el))return;
  surface.setPointerCapture(e.pointerId);
  const p={el,i,b,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,start:performance.now(),keys:[],type:b?b.type:'look',dist:0};
@@ -491,7 +683,7 @@ function pointerDown(e){
  if(p.type==='hot'){chooseSlot(p,e.target);return}
  if(b.mode==='toggle'){
     if(toggles.has(i))toggles.delete(i);else toggles.add(i);
- }else{p.highlight=el;p.keys=[b.key]}
+ }else{p.highlight=el;p.keys=boundKeys(b)}
  highlight();emit();
 }
 function pointerMove(e){
@@ -509,12 +701,13 @@ function pointerMove(e){
  if(p.type==='swipe'){swipeTo(p,document.elementFromPoint(e.clientX,e.clientY));return}
  if(p.type==='stick'){joystick(p,e);return}
  if(p.type==='hot'){chooseSlot(p,document.elementFromPoint(e.clientX,e.clientY));return}
- if(p.type!=='look'&&!['mouse1','mouse2'].includes(p.b.key))return;
+ if(p.type!=='look'&&!(p.b.look??['mouse1','mouse2'].includes(p.b.key)))return;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
  p.dist+=Math.hypot(dx,dy);
  p.x=e.clientX;p.y=e.clientY;
- mx+=dx*current.sensitivity/100;
- my+=dy*current.sensitivity/100*(current.invert?-1:1);
+ const speed=current.sensitivity/100*(precision ? .35 : 1);
+ mx+=dx*speed;
+ my+=dy*speed*(current.invert?-1:1);
  nextFrame();
 }
 function pointerUp(e){
@@ -576,11 +769,11 @@ function field(id,title,val,len=14){
  return '<label>'+esc(title)+'<input type="text" id="'+id+'" maxlength="'+len+'" value="'+esc(val)+'"></label>';
 }
 function slider(id,title,min,max,val){
- const unit=id==='scale'?'':'%';
+ const unit=['scale','width'].includes(id)?'':'%';
  return '<label><span>'+title+' <output>'+val+unit+'</output></span><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+val+'"></label>';
 }
 function check(id,title,value){return '<label class="check"><input type="checkbox" id="'+id+'" '+(value?'checked':'')+'>'+title+'</label>'}
-function ranges(){$$('#panel input[type=range]').forEach(el=>el.oninput=()=>el.parentElement.querySelector('output').textContent=el.value+(el.id==='scale'?'':'%'))}
+function ranges(){$$('#panel input[type=range]').forEach(el=>el.oninput=()=>el.parentElement.querySelector('output').textContent=el.value+(['scale','width'].includes(el.id)?'':'%'))}
 $('#tune').onclick=()=>{
  modal('Controller settings','<div class="fields">'+slider('speed','Look sensitivity',10,400,current.sensitivity)+slider('dead','Stick dead zone',5,55,current.dead)+
  check('invert','Invert vertical look',current.invert)+check('tap','Tap to click',current.tap)+check('vibe','Vibrate on press',current.vibe)+check('hints','Show swipe hint',current.hints)+
@@ -593,6 +786,7 @@ $('#tune').onclick=()=>{
  };
 };
 function selectLayout(index){
+ resetLayers();
  db.index=index;current=db.layouts[index];hide();save();draw();
 }
 function addProfile(p){
@@ -601,14 +795,21 @@ function addProfile(p){
 }
 function layouts(){
  const profiles=db.layouts.map((p,i)=>'<option value="'+i+'" '+(i===db.index?'selected':'')+'>'+esc(p.name)+'</option>').join('');
- modal('Layouts','<div class="fields"><label>Active layout<select id="which">'+profiles+'</select></label>'+field('layoutName','Rename',current.name,24)+'</div>'+
+ modal('Layouts','<div class="shortcuts"><button id="quickPad" class="primary">Mojo pad</button><button id="quickVanilla">Vanilla</button></div><div class="fields"><label>Active layout<select id="which">'+profiles+'</select></label>'+field('layoutName','Rename',current.name,24)+'</div>'+
  '<div class="actions"><button id="copy">Duplicate</button><button id="new">New</button><button id="del" class="negative">Delete</button><button class="primary" id="rename">Save</button></div>'+
- '<h3>Move a layout between phones</h3><div class="actions"><button id="export">Export JSON</button><button id="import">Import JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>');
+ '<h3>ThumbDeck or Mojo v3 button layouts</h3><div class="actions"><button id="export">Export JSON</button><button id="import">Import JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>');
+ const quick=make=>{
+   const pad=make(),i=db.layouts.findIndex(p=>p.name===pad.name);
+   if(i<0)addProfile(pad);else selectLayout(i);
+ };
+ $('#quickPad').onclick=()=>quick(mojoPad);
+ $('#quickVanilla').onclick=()=>quick(factory);
  $('#which').onchange=e=>selectLayout(Number(e.target.value));
  $('#rename').onclick=()=>{current.name=$('#layoutName').value.trim()||current.name;selectLayout(db.index)};
  $('#copy').onclick=()=>{const p=clone(current);p.name=p.name.slice(0,19)+' copy';addProfile(p)};
  $('#new').onclick=()=>{
-   modal('New layout','<p>Pick a starting point. Your existing layouts are kept.</p><div class="actions"><button id="base">Vanilla</button><button id="empty">Blank</button></div>',layouts);
+   modal('New layout','<p>Pick a starting point. Your existing layouts are kept.</p><div class="actions"><button id="base">Vanilla</button><button id="padNew">Mojo pad</button><button id="empty">Blank</button></div>',layouts);
+   $('#padNew').onclick=()=>addProfile(mojoPad());
    $('#base').onclick=()=>addProfile(factory());
    $('#empty').onclick=()=>{const p=factory();p.name='Custom';p.buttons=[];addProfile(p);startEdit()};
  };
@@ -625,47 +826,86 @@ function layouts(){
  $('#import').onclick=()=>$('#file').click();
  $('#file').onchange=async e=>{
    const f=e.target.files[0];if(!f)return;
-   try{if(f.size>32768)throw Error();const p=JSON.parse(await f.text());if(!valid(p))throw Error();addProfile(p)}catch{toast('Choose a valid ThumbDeck layout file.')}
+   e.target.value='';
+   try{
+     if(f.size>262144)throw Error('Maximum layout size is 256 KB');
+     const raw=JSON.parse(await f.text());
+     const p=raw?.mControlDataList?importMojo(raw,f.name):raw;
+     if(!valid(p)||JSON.stringify(p,null,2).length>32768)throw Error('Invalid layout');
+     addProfile(p);
+   }catch(err){toast(err instanceof SyntaxError?'Choose a JSON layout file.':String(err.message).slice(0,85))}
  };
 }
 $('#profile').onclick=layouts;
-function startEdit(){clearAll();draft=clone(current);editing=true;draw()}
+function startEdit(){resetLayers();clearAll();draft=clone(current);editing=true;draw()}
 $('#edit').onclick=startEdit;
 $('#cancel').onclick=()=>{clearAll();editing=false;draft=null;draw()};
-$('#done').onclick=()=>{clearAll();editing=false;current=draft;draft=null;draw();toast('Layout saved');save()};
+$('#done').onclick=()=>{
+ if(!draft.buttons.some(b=>b.key==='drawer'))for(const b of draft.buttons)if(b.inDrawer)b.inDrawer=false;
+ if(!valid(draft)){toast('Check the edited buttons.');return}
+ clearAll();editing=false;current=draft;draft=null;draw();toast('Layout saved');save()};
 function openControl(i,newButton=false){
  const b=draft.buttons[i];
  const key=b.type==='key',stick=b.type==='stick';
- const common=slider('scale','Size',key?30:stick?70:28,key?150:stick?230:92,b.size)+slider('opacity','Opacity',15,100,b.opacity);
- const specific=key?field('caption','Label',b.label)+choice('key','Binding',keys,b.key)+
-    choice('icon','Symbol',Object.fromEntries(symbols.map(k=>[k,k==='key'?'Key name':k[0].toUpperCase()+k.slice(1)])),b.icon)+
+ const common=slider('scale',key?'Height':'Size',key?20:stick?70:28,key?240:stick?230:92,b.size)+
+   (key?slider('width','Width',20,360,b.width??b.size):'')+slider('opacity','Opacity',15,100,b.opacity);
+ const optional={'':'None',...keys};
+ const extra=key?'<details><summary>Extra keys and touch options</summary><div class="fields">'+
+    [0,1,2].map(n=>choice('extra'+n,'Also hold '+(n+2),optional,b.also?.[n]||'')).join('')+
+    check('dragLook','Drag to aim',b.look??['mouse1','mouse2'].includes(b.key))+
+    check('hideable','Hide with GUI',b.hideable!==false)+check('inDrawer','Inside drawer',b.inDrawer)+
+    '</div></details>':'';
+ const specific=key?field('caption','Label',b.label)+choice('key','Binding',bindings,b.key)+
     choice('behavior','Press mode',{hold:'Hold',toggle:'Toggle',swipe:'Swipeable'},b.mode)+
-    '<p class="swipe-help" id="swipeHelp" hidden>Slide between swipeable buttons to switch. Sliding off releases the key. Use Hold to drag and aim with a mouse button.</p>'+
-    choice('shape','Shape',{tile:'Tile',round:'Circle'},b.shape):
+    choice('shape','Shape',{panel:'Rectangle',tile:'Tile',round:'Circle'},b.shape)+
+    '<p class="swipe-help" id="swipeHelp" hidden>Slide between swipeable buttons to switch. Sliding off releases the key.</p>'+
+    choice('icon','Symbol',Object.fromEntries(symbols.map(k=>[k,k==='key'?'Key name':k==='text'?'Label only':k[0].toUpperCase()+k.slice(1)])),b.icon):
     (stick?b.dirs:b.slots).map((k,n)=>choice('slot'+n,stick?['Up','Left','Down','Right'][n]:'Slot '+(n+1),keys,k)).join('');
  const back=()=>{if(newButton)draft.buttons.splice(i,1);hide();draw()};
  modal((newButton?'Add ':'Edit ')+(key?'button':stick?'joystick':'hotbar'),'<div class="fields">'+specific+
-    choice('tone','Color',Object.fromEntries(Object.keys(colors).map(c=>[c,c])),b.tone)+common+
-    '</div><div class="actions"><button id="trash" class="negative">'+(newButton?'Cancel':'Remove')+'</button><button id="apply" class="primary">Apply</button></div>',back);
+    choice('tone','Color',Object.fromEntries(Object.keys(colors).map(c=>[c,c])),b.tone)+common+extra+
+    '</div><div class="actions sticky"><button id="trash" class="negative">'+(newButton?'Cancel':'Remove')+'</button><button id="apply" class="primary">Apply</button></div>',back);
  ranges();
+ let resized=false;
  if(key){
    const mode=$('#behavior');
-   mode.onchange=()=>{$('#swipeHelp').hidden=mode.value!=='swipe'};
-   mode.onchange();
+   const refresh=()=>{
+     const local=isSpecial($('#key').value);
+     mode.disabled=local;
+     if(local)mode.value='hold';
+     $('#swipeHelp').hidden=mode.value!=='swipe';
+     $('#dragLook').disabled=local||mode.value==='swipe';
+     for(let n=0;n<3;n++)$('#extra'+n).disabled=local;
+   };
+   $('#width').onchange=$('#scale').onchange=()=>{resized=true};
+   $('#key').onchange=()=>{$('#dragLook').checked=['mouse1','mouse2'].includes($('#key').value);refresh()};
+   mode.onchange=refresh;refresh();
  }
  $('#trash').onclick=()=>{draft.buttons.splice(i,1);hide();draw()};
  $('#apply').onclick=()=>{
-   if(key)Object.assign(b,{label:$('#caption').value.trim(),key:$('#key').value,icon:$('#icon').value,shape:$('#shape').value,mode:$('#behavior').value});
-   else{const prop=stick?'dirs':'slots';b[prop]=b[prop].map((_,n)=>$('#slot'+n).value)}
+   if(key){
+     const k=$('#key').value;
+     const also=[...new Set([0,1,2].map(n=>$('#extra'+n).value).filter(v=>v&&v!==k))];
+     if($('#inDrawer').checked&&k!=='drawer'&&!draft.buttons.some((other,j)=>j!==i&&other.key==='drawer')){
+       toast('Add a drawer button first.');return;
+     }
+     Object.assign(b,{label:$('#caption').value.trim(),key:k,icon:$('#icon').value,shape:$('#shape').value,
+       mode:isSpecial(k)?'hold':$('#behavior').value,also:isSpecial(k)?[]:also,hideable:!!$('#hideable').checked,
+       inDrawer:k!=='drawer'&&k!=='gui'&&!!$('#inDrawer').checked,look:!!$('#dragLook').checked});
+     if(b.width!==undefined||resized||b.shape==='panel')b.width=Number($('#width').value)||b.size;
+   }else{
+     const prop=stick?'dirs':'slots';b[prop]=b[prop].map((_,n)=>$('#slot'+n).value)
+   }
    b.tone=$('#tone').value;b.size=Number($('#scale').value);b.opacity=Number($('#opacity').value);
    hide();draw();
  };
 }
 $('#add').onclick=()=>{
  if(draft.buttons.length>=45){toast('This layout has 45 controls.');return}
- modal('Add control','<p>Drag the new control into position after applying.</p><div class="actions"><button id="keyBtn">Button</button><button id="stickBtn">Joystick</button><button id="hotBtn">Hotbar</button></div>');
+ modal('Add control','<p>Drag the new control into position after applying.</p><div class="actions"><button id="keyBtn">Button</button><button id="stickBtn">Joystick</button><button id="hotBtn">Hotbar</button><button id="drawerBtn">Drawer</button></div>');
  const insert=b=>{b.x=.5;b.y=.5;draft.buttons.push(b);draw();openControl(draft.buttons.length-1,true)};
- $('#keyBtn').onclick=()=>insert(button('Custom','r',.5,.5,'key','Lilac'));$('#stickBtn').onclick=()=>insert(stick());$('#hotBtn').onclick=()=>insert(hot());
+ $('#drawerBtn').onclick=()=>insert(panelKey('More','drawer',380,147,68,38,'hold','Lilac'));
+ $('#keyBtn').onclick=()=>insert(draft.buttons.some(b=>b.shape==='panel')?panelKey('Custom','r',380,147,62,44):button('Custom','r',.5,.5,'key','Lilac'));$('#stickBtn').onclick=()=>insert(stick());$('#hotBtn').onclick=()=>insert(hot());
 };
 $('#list').onclick=()=>{
  modal('All controls','<p>Choose any control, even one covered by another.</p><div class="actions">'+draft.buttons.map((b,i)=>'<button data-id="'+i+'">'+(i+1)+' · '+esc(label(b))+'</button>').join('')+'</div>');
@@ -679,7 +919,7 @@ function sessionStorageAvailable(){try{return sessionStorage.getItem('thumbdeck-
 CODES = {c: c for c in 'abcdefghijklmnopqrstuvwxyz0123456789'}
 CODES.update(space='space', shift='Shift_L', ctrl='Control_L', esc='Escape',
              tab='Tab', up='Up', down='Down', left='Left', right='Right',
-             f5='F5', f3='F3', bracketleft='bracketleft', bracketright='bracketright',
+             f5='F5', f4='F4', f3='F3', enter='Return', backspace='BackSpace', bracketleft='bracketleft', bracketright='bracketright',
              comma='comma', period='period', minus='minus', equal='equal')
 BUTTONS = {'mouse1': 1, 'mouse2': 3, 'mouse3': 2}
 ALLOWED = set(CODES) | set(BUTTONS)
@@ -756,7 +996,7 @@ SCAN_CODES = {k: start + i for start, row in
                (0x2c, 'zxcvbnm')) for i, k in enumerate(row)}
 SCAN_CODES.update(esc=0x01, minus=0x0c, equal=0x0d, tab=0x0f,
                   bracketleft=0x1a, bracketright=0x1b, ctrl=0x1d, shift=0x2a,
-                  comma=0x33, period=0x34, space=0x39, f3=0x3d, f5=0x3f,
+                  comma=0x33, period=0x34, space=0x39, f3=0x3d, f4=0x3e, f5=0x3f, enter=0x1c, backspace=0x0e,
                   up=0x48, left=0x4b, right=0x4d, down=0x50)
 WIN_MOUSE = {'mouse1': (0x02, 0x04), 'mouse2': (0x08, 0x10), 'mouse3': (0x20, 0x40)}
 EXTENDED = {'up', 'down', 'left', 'right'}

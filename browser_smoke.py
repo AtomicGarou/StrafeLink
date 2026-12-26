@@ -73,6 +73,32 @@ def test_controller(browser, address, pin):
     assert not errors, errors
     print('PASS Editor, saved swipe mode, reconnect and key release')
 
+    page.tap('#profile')
+    page.tap('#quickPad')
+    page.wait_for_selector('.panel')
+    touch('Start', at('↖', 1))
+    keys('w', 'a')
+    touch('Start', at('↖', 1), at('PRI', 2))
+    keys('w', 'a', 'mouse1')
+    touch('Move', at('↗', 1), at('PRI', 2))
+    keys('w', 'd', 'mouse1')
+    touch('End')
+    keys()
+    page.tap('[aria-label="More"]')
+    assert page.locator('[aria-label="Debug"]').is_visible()
+    page.tap('[aria-label="Keys"]')
+    page.tap('#closeKeys')
+    page.tap('#profile')
+    sample = b'{"version":3,"mControlDataList":[{"name":"Pair","width":80,"height":62,"x":50,"y":80,"keycodes":[87,65,0,0]}]}'
+    page.set_input_files('#file', {'name': 'Test.json', 'mimeType': 'application/json', 'buffer': sample})
+    page.wait_for_selector('[aria-label="Pair"]')
+    touch('Start', at('Pair', 1))
+    keys('w', 'a')
+    touch('End')
+    keys()
+    assert not errors, errors
+    print('PASS Mojo pad, simultaneous keys, drawer, keyboard and file import in Chrome')
+
 
 def main():
     chrome = shutil.which('google-chrome') or shutil.which('chromium')

@@ -195,3 +195,56 @@ connect('012345');
 assert.equal(ws.url,'ws://192.168.4.17:8800/android');
 console.log('PASS  Android offline preview, USB, disconnect and LAN pairing');
 `,app);
+
+// Exercise the built-in pad and a synthetic Mojo v3 file. No personal profiles.
+for(const k of Object.keys(dom))delete dom[k];
+const pad=vm.createContext({...fake,localStorage:storage(),sessionStorage:storage()});
+vm.runInContext(js,pad);
+vm.runInContext(String.raw`
+$('#overlay').hidden=true;
+connect('123456');ws.onopen();
+ws.onmessage({data:JSON.stringify({epoch:1,state:'live'})});
+$('#profile').onclick();$('#quickPad').onclick();
+assert.equal(current.name,'Mojo pad');assert(valid(current));
+function by(s){return surface.children[current.buttons.findIndex(b=>b.label===s)]}
+function down(id,el){pointerDown({pointerId:id,target:el,preventDefault(){}})}
+function lift(id){pointerUp({pointerId:id,type:'pointerup'})}
+function matches(s){assert.equal(ws.frames.at(-1).k.slice().sort().join(' '),s)}
+for (const [w,h] of [[620,230],[820,338],[1180,650]]){
+ surface.clientWidth=w;surface.clientHeight=h;draw();
+ const rects=surface.children.map(b=>b.getBoundingClientRect());
+ for (const [i,r] of rects.entries()){
+  assert(r.x>=0&&r.y>=0&&r.x+r.width<=w&&r.y+r.height<=h);
+  for(const s of rects.slice(i+1))assert(s.x>=r.x+r.width||s.x+s.width<=r.x||s.y>=r.y+r.height||s.y+s.height<=r.y);
+ }
+}
+down(1,by('↖'));matches('a w');
+down(2,by('PRI'));matches('a mouse1 w');
+document.elementFromPoint=()=>by('↗');
+pointerMove({pointerId:1,clientX:20,clientY:10});matches('d mouse1 w');
+lift(2);matches('d w');lift(1);matches('');
+assert(by('Debug').hidden);
+down(2,by('More'));assert(!by('Debug').hidden);
+down(3,by('GUI'));assert(by('Jump').hidden);assert(!by('GUI').hidden);
+down(4,by('GUI'));assert(!by('Jump').hidden);
+down(5,by('Keys'));assert(!$('#typing').hidden);
+$('#closeKeys').onclick();assert($('#typing').hidden);
+down(6,by('Mouse'));assert(precision);
+$('#profile').onclick();$('#quickVanilla').onclick();assert(!precision);
+const ref={version:3,mControlDataList:[
+ {name:'Test',keycodes:[87,65,0,0],dynamicX:'0.6 * @screen_width - (px(40) /100.0 * @preferred_scale) - @margin',dynamicY:'-7.2E-4 * @screen_height',width:83,height:60},
+ {name:'Test 2',keycodes:[293],x:520,y:1,width:60,height:50,isToggle:true},
+ {name:'Test 3',keycodes:[-3],x:720,y:40,width:75,height:90,passThruEnabled:true}
+]};
+const restored=importMojo(ref,'Example.json');
+assert(valid(restored));assert.equal(restored.name,'Example');
+assert.equal(boundKeys(restored.buttons[0]).join('+'),'w+a');
+assert.equal(restored.buttons[1].mode,'toggle');assert.equal(restored.buttons[1].key,'f4');
+assert.equal(restored.buttons[2].look,true);
+assert(valid(JSON.parse(JSON.stringify(restored))));
+for(const bad of ['window.close()', '1/0', 'px(0);1', '@other', '(', '1+'.repeat(5000), '-'.repeat(50)+'1']){
+ assert.throws(()=>mojoCoordinate(bad,{}));
+}
+assert.throws(()=>importMojo({...ref,mControlDataList:[{...ref.mControlDataList[0],keycodes:[-100]}]},'No.json'));
+console.log('PASS  panel fit, diagonal chords, action drawer, keyboard, GUI, Mojo import and input validation');
+`.replace(/@([a-z_]+)/g,(_,name)=>'$'+'{'+name+'}'),pad);

@@ -131,6 +131,12 @@ try:
     tap("Try layout", (1550, 728))
     wait_for("Preview")
     capture("04-preview")
+    tap("Vanilla", (1730, 67))
+    tap("Mojo pad")
+    wait_for("PRI")
+    wait_for("SEC")
+    capture("05-pad")
+    print("PASS Mojo-style pad selected on Android.")
     print("PASS Android Vanilla layout, editor, disconnect and offline preview.")
 finally:
     capture("last")
