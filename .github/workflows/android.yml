@@ -52,7 +52,15 @@ jobs:
             sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           fi
           sdkmanager "$image" "emulator" > /dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n thumbdeck -k "$image" --device pixel_5
+          if [ ! -f "$ANDROID_AVD_HOME/thumbdeck.ini" ]; then
+            found=$(find "$HOME" -name thumbdeck.ini -print -quit)
+            test -n "$found"
+            export ANDROID_AVD_HOME="$(dirname "$found")"
+          fi
+          emulator -list-avds
           emulator -avd thumbdeck -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-metrics -memory 2048 > "$RUNNER_TEMP/avd.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" || true' EXIT

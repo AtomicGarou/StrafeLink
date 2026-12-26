@@ -174,7 +174,7 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 <div class="brand"></div>
 <h2>Pair with your laptop</h2>
 <p>Enter the six-digit code shown on your computer.</p>
-<div class="entry"><label id="hostLabel" hidden>Computer address<input id="computer" inputmode="decimal" type="text" placeholder="192.168.1.7" autocorrect="off" spellcheck="false" maxlength="42"></label>
+<div class="entry"><label id="hostLabel" hidden>Computer address<input id="computer" inputmode="url" type="text" placeholder="192.168.1.7" autocorrect="off" spellcheck="false" maxlength="42"></label>
 <label><span id="codeLabel" hidden>Pairing code</span><input id="pin" type="text" required pattern="[0-9]{6}" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="Pairing code" autocomplete="off"></label></div>
 <div id="message" role="alert"></div>
 <div class="tools"><button type="submit" id="connect" class="primary">Connect controller</button><button hidden type="button" id="preview">Try layout</button></div>
