@@ -32,3 +32,9 @@ jobs:
         run: xvfb-run -a python3 -m unittest -v
       - name: Simulated touchscreen
         run: node test_controls.cjs
+      - name: Check multi-touch and editing in a mobile Chrome viewport
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/td-browser"
+          "$RUNNER_TEMP/td-browser/bin/python" -m pip install --quiet playwright==1.56.0
+          "$RUNNER_TEMP/td-browser/bin/python" browser_smoke.py
