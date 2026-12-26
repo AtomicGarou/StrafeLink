@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""ThumbDeck 1.0 -- phone touch controls for Minecraft Java on Linux/X11.
+"""ThumbDeck 1.1 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
 
-Run python3 ThumbDeck.py in your desktop session. On the same trusted Wi-Fi,
+Windows: py -3 ThumbDeck.py       Linux: python3 ThumbDeck.py
+On the same trusted Wi-Fi,
 open the printed http:// address in Chrome on your phone. Enter the code once,
 rotate the phone, and focus Minecraft on your laptop. Keep this terminal open.
 Ctrl+C stops the bridge. Restart it to pair another tab or phone.
 
 No internet service, account, desktop capture, Minecraft mod or pip install.
-Uses the desktop's libX11 and libXtst. Local HTTP is unencrypted. Use only
-on your private network. Never forward this port to the internet.
+Uses Windows SendInput or Linux X11/XTest. Local HTTP is unencrypted.
+Use only on private Wi-Fi. Never forward this port to the internet.
 """
 import argparse
 import asyncio
@@ -24,6 +25,7 @@ import secrets
 import signal
 import socket
 import struct
+import sys
 import time
 from pathlib import Path
 
@@ -575,12 +577,220 @@ PRIVATE = [ipaddress.ip_network(n) for n in
            ('192.168.0.0/16', '10.0.0.0/8', '172.16.0.0/12', '127.0.0.0/8')]
 
 
+GAME_NAMES = ('minecraft', 'tensura', 'neo otherworld')
+
+
+class FocusedGame:
+    def __init__(self, pick):
+        self.target = None
+        self.last_check = 0
+        self.want_pick = pick
+
+    def select(self):
+        if self.want_pick:
+            print('With your game running, switch to its window now. Selecting in 6 seconds...', flush=True)
+            time.sleep(6)
+            self.target = self.identify(self.focus())
+            if not self.target:
+                raise SystemExit('No Java window selected. Start Minecraft and try --pick again.')
+            print('Selected the focused Java window. Restart ThumbDeck if the game restarts.')
+
+    def active(self):
+        win = self.focus()
+        now = time.monotonic()
+        if self.target and win == self.target[0]:
+            if now - self.last_check < 0.35:
+                return True
+            self.last_check = now
+            if self.identify(win) == self.target:
+                return True
+            if self.want_pick:
+                self.target = None
+                return False
+        if self.want_pick:
+            return False
+        if self.target:
+            self.target = None
+            self.last_check = 0
+        if now - self.last_check >= 0.2:
+            self.last_check = now
+            self.target = self.identify(win)
+        return bool(self.target)
+
+
+# Use fixed-width fields so the Win32 ABI can also be tested on Linux.
+# ULONG_PTR (dwExtraInfo) follows the Python process's pointer width.
+class MouseInput(C.Structure):
+    _fields_ = [('dx', C.c_int32), ('dy', C.c_int32), ('mouseData', C.c_uint32),
+                ('dwFlags', C.c_uint32), ('time', C.c_uint32), ('dwExtraInfo', C.c_size_t)]
+
+
+class KeyboardInput(C.Structure):
+    _fields_ = [('wVk', C.c_uint16), ('wScan', C.c_uint16), ('dwFlags', C.c_uint32),
+                ('time', C.c_uint32), ('dwExtraInfo', C.c_size_t)]
+
+
+class InputData(C.Union):
+    _fields_ = [('mi', MouseInput), ('ki', KeyboardInput)]
+
+
+class WinInput(C.Structure):
+    _anonymous_ = ('data',)
+    _fields_ = [('type', C.c_uint32), ('data', InputData)]
+
+
+# Physical key positions on a standard US keyboard (scan code set 1).
+SCAN_CODES = {k: start + i for start, row in
+              ((0x02, '1234567890'), (0x10, 'qwertyuiop'), (0x1e, 'asdfghjkl'),
+               (0x2c, 'zxcvbnm')) for i, k in enumerate(row)}
+SCAN_CODES.update(esc=0x01, minus=0x0c, equal=0x0d, tab=0x0f,
+                  bracketleft=0x1a, bracketright=0x1b, ctrl=0x1d, shift=0x2a,
+                  comma=0x33, period=0x34, space=0x39, f3=0x3d, f5=0x3f,
+                  up=0x48, left=0x4b, right=0x4d, down=0x50)
+WIN_MOUSE = {'mouse1': (0x02, 0x04), 'mouse2': (0x08, 0x10), 'mouse3': (0x20, 0x40)}
+EXTENDED = {'up', 'down', 'left', 'right'}
+
+
+def windows_key(key, down):
+    event = WinInput()
+    if key in WIN_MOUSE:
+        event.mi.dwFlags = WIN_MOUSE[key][0 if down else 1]
+    else:
+        event.type = 1  # INPUT_KEYBOARD
+        event.ki.wScan = SCAN_CODES[key]
+        # KEYEVENTF_SCANCODE, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP
+        event.ki.dwFlags = 0x08 | int(key in EXTENDED) | (0 if down else 0x02)
+    return event
+
+
+class Win32:
+    """Windows APIs loaded only when running the Windows desktop adapter."""
+
+    def __init__(self):
+        user = C.WinDLL('user32', use_last_error=True)
+        kernel = C.WinDLL('kernel32', use_last_error=True)
+        handle, dword, integer = C.c_void_p, C.c_uint32, C.c_int32
+
+        def bind(dll, name, result, *args):
+            fn = getattr(dll, name)
+            fn.argtypes, fn.restype = list(args), result
+            return fn
+
+        self.foreground = bind(user, 'GetForegroundWindow', handle)
+        self.get_pid = bind(user, 'GetWindowThreadProcessId', dword, handle, C.POINTER(dword))
+        self.get_title = bind(user, 'GetWindowTextW', integer, handle, C.c_wchar_p, integer)
+        self.open_process = bind(kernel, 'OpenProcess', handle, dword, integer, dword)
+        self.image = bind(kernel, 'QueryFullProcessImageNameW', integer, handle, dword,
+                          C.c_wchar_p, C.POINTER(dword))
+        self.close_handle = bind(kernel, 'CloseHandle', integer, handle)
+        self.send_input = bind(user, 'SendInput', dword, dword, C.POINTER(WinInput), integer)
+
+    def pid(self, win):
+        pid = C.c_uint32()
+        if win:
+            self.get_pid(win, C.byref(pid))
+        return pid.value
+
+    def is_java(self, pid):
+        handle = self.open_process(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            path = C.create_unicode_buffer(32768)
+            length = C.c_uint32(len(path))
+            if not self.image(handle, 0, path, C.byref(length)):
+                return False
+            return path.value.rsplit('\\', 1)[-1].lower() in ('java.exe', 'javaw.exe')
+        finally:
+            self.close_handle(handle)
+
+    def title(self, win):
+        name = C.create_unicode_buffer(512)
+        self.get_title(win, name, len(name))
+        return name.value.lower()
+
+    def send(self, events):
+        array = (WinInput * len(events))(*events)
+        return self.send_input(len(events), array, C.sizeof(WinInput))
+
+
+class WindowsDesktop(FocusedGame):
+    label = 'Windows'
+
+    def __init__(self, pick, api=None):
+        super().__init__(pick)
+        self.api = Win32() if api is None else api
+        self.pending = []
+        self.pressed = set()
+        self.blocked = False
+
+    def focus(self):
+        return self.api.foreground()
+
+    def identify(self, win):
+        if not win or self.blocked:
+            return None
+        pid = self.api.pid(win)
+        if not pid or not self.api.is_java(pid):
+            return None
+        if self.want_pick or any(s in self.api.title(win) for s in GAME_NAMES):
+            return win, pid
+        return None
+
+    def active(self):
+        if self.blocked:
+            return False
+        return super().active()
+
+    def key(self, key, down):
+        self.pending.append((windows_key(key, down), key, down))
+
+    def move(self, dx, dy):
+        event = WinInput()
+        event.mi.dx, event.mi.dy = dx, dy
+        event.mi.dwFlags = 0x01  # MOUSEEVENTF_MOVE, relative coordinates
+        self.pending.append((event, None, False))
+
+    def flush(self):
+        batch, self.pending = self.pending, []
+        if self.blocked:
+            return
+        # Keep releases legal after Alt+Tab, but never start a press in a new window.
+        if any(key is None or down for _, key, down in batch):
+            win = self.focus()
+            if not self.target or (win, self.api.pid(win)) != self.target:
+                batch = [item for item in batch if item[1] and not item[2]]
+        if not batch:
+            return
+        sent = self.api.send([item[0] for item in batch])
+        for _, key, down in batch[:sent]:
+            if key is not None:
+                (self.pressed.add if down else self.pressed.discard)(key)
+        if sent != len(batch):
+            self.blocked = True
+            self.close()
+            print('Windows blocked input. Close ThumbDeck and restart it and Minecraft '
+                  'as the same normal desktop user.', flush=True)
+
+    def close(self):
+        self.pending.clear()
+        if self.pressed:
+            keys = sorted(self.pressed, key=lambda k: k in ('ctrl', 'shift'))
+            sent = self.api.send([windows_key(k, False) for k in keys])
+            self.pressed.difference_update(keys[:sent])
+            if self.pressed:
+                print('Key release was blocked. Tap and release these controls manually:',
+                      ', '.join(sorted(self.pressed)), flush=True)
+
+
 class Hint(C.Structure):
     _fields_ = [('name', C.c_void_p), ('klass', C.c_void_p)]
 
 
-class Desktop:
+class X11Desktop(FocusedGame):
     """One local X connection. The phone can only send known game controls."""
+    label = "Linux X11"
+
     def __init__(self, pick):
         if os.environ.get('XDG_SESSION_TYPE', '').lower() == 'wayland':
             raise SystemExit('ThumbDeck uses X11. Log into an X11/Xorg desktop session and try again.')
@@ -624,9 +834,7 @@ class Desktop:
         self.pid_atom = x.XInternAtom(self.d, b'_NET_WM_PID', 0)
         self.keys = {k: x.XKeysymToKeycode(self.d, x.XStringToKeysym(v.encode()))
                      for k, v in CODES.items()}
-        self.target = None
-        self.last_check = 0
-        self.want_pick = pick
+        super().__init__(pick)
 
     def focus(self):
         win, revert = C.c_ulong(), C.c_int()
@@ -669,44 +877,13 @@ class Desktop:
                     java = Path(os.readlink('/proc/%d/exe' % pid)).name in ('java', 'javaw')
             except OSError:
                 pass
-        named = any(s in name for s in ('minecraft', 'tensura', 'neo otherworld'))
+        named = any(s in name for s in GAME_NAMES)
         game_class = 'minecraft' in cls and 'launcher' not in cls
         generic = any(s in cls for s in ('glfw', 'lwjgl', 'java'))
         if (self.want_pick and java) or (not self.want_pick and
                 ((game_class and (java or not pid)) or (named and (java or (generic and not pid))))):
             return win, pid
         return None
-
-    def select(self):
-        if self.want_pick:
-            print('With your game running, switch to its window now. Selecting in 6 seconds...', flush=True)
-            time.sleep(6)
-            self.target = self.identify(self.focus())
-            if not self.target:
-                raise SystemExit('No Java window selected. Start Minecraft and try --pick again.')
-            print('Selected the focused Java window. Restart ThumbDeck if the game restarts.')
-
-    def active(self):
-        win = self.focus()
-        now = time.monotonic()
-        if self.target and win == self.target[0]:
-            if now - self.last_check < 0.35:
-                return True
-            self.last_check = now
-            if self.identify(win) == self.target:
-                return True
-            if self.want_pick:
-                self.target = None
-                return False
-        if self.want_pick:
-            return False
-        if self.target:
-            self.target = None
-            self.last_check = 0
-        if now - self.last_check >= 0.2:
-            self.last_check = now
-            self.target = self.identify(win)
-        return bool(self.target)
 
     def key(self, key, down):
         if key in BUTTONS:
@@ -726,6 +903,7 @@ class Desktop:
 
 
 class Demo:
+    label = "Demo"
     def select(self): pass
     def active(self): return True
     def key(self, key, down): pass
@@ -775,6 +953,9 @@ class Bridge:
         self.connections = 0
 
     def apply(self, keys, dx=0, dy=0):
+        # Sprint + game menu would otherwise open the Windows Start menu.
+        if 'esc' in keys and 'ctrl' in keys:
+            keys = keys - {'ctrl'}
         for k in sorted(self.held - keys, key=lambda k: k in ('ctrl', 'shift')):
             self.dev.key(k, False)
         for k in sorted(keys - self.held, key=lambda k: k not in ('ctrl', 'shift')):
@@ -956,16 +1137,26 @@ def address():
 async def run(args, ip, desktop):
     b = Bridge(desktop, '%s:%d' % (ip, args.port), args.demo)
     server = await asyncio.start_server(b.handle, ip, args.port, limit=8192, backlog=12)
-    print('\nThumbDeck  |  ' + ('DEMO - no key or mouse events' if args.demo else 'Minecraft Java / X11'))
+    print('\nThumbDeck  |  ' + ('DEMO - no key or mouse events' if args.demo else 'Minecraft Java / ' + desktop.label))
     print('Use only on private, trusted Wi-Fi. The local connection is unencrypted.')
     print('Open on your phone   http://%s/' % b.host)
     print('One-time code        %s' % b.pin)
     print('Keep this open. Ctrl+C stops. Restart to pair a new tab.\n', flush=True)
     loop = asyncio.get_running_loop()
     task = asyncio.current_task()
-    signals = (signal.SIGINT, signal.SIGHUP, signal.SIGTERM)
+    # Windows event loops do not support add_signal_handler or Unix SIGHUP.
+    signals = [signal.SIGINT, signal.SIGTERM]
+    if hasattr(signal, 'SIGHUP'):
+        signals.append(signal.SIGHUP)
+    if hasattr(signal, 'SIGBREAK'):
+        signals.append(signal.SIGBREAK)
+    old_handlers = {}
+
+    def request_stop(signum, frame):
+        loop.call_soon_threadsafe(task.cancel)
+
     for sig in signals:
-        loop.add_signal_handler(sig, task.cancel)
+        old_handlers[sig] = signal.signal(sig, request_stop)
     try:
         async with server:
             await b.watch()
@@ -973,8 +1164,18 @@ async def run(args, ip, desktop):
         print('ThumbDeck stopped.')
     finally:
         b.disconnect()
-        for sig in signals:
-            loop.remove_signal_handler(sig)
+        for sig, handler in old_handlers.items():
+            signal.signal(sig, handler)
+
+
+def desktop_for(pick, demo):
+    if demo:
+        return Demo()
+    if sys.platform == 'win32':
+        return WindowsDesktop(pick)
+    if sys.platform.startswith('linux'):
+        return X11Desktop(pick)
+    raise SystemExit('ThumbDeck supports Windows and Linux X11. Use --demo for a preview.')
 
 
 def main():
@@ -992,7 +1193,7 @@ def main():
         p.error('Use an IPv4 address, e.g. --bind 192.168.1.7')
     if not any(addr in net for net in PRIVATE) or not 1024 <= args.port <= 65535:
         p.error('Use a private Wi-Fi IP (--bind) and a port from 1024 to 65535.')
-    desktop = Demo() if args.demo else Desktop(args.pick)
+    desktop = desktop_for(args.pick, args.demo)
     try:
         desktop.select()
         asyncio.run(run(args, ip, desktop))
