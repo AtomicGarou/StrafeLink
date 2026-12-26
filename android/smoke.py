@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 from threading import Event, Thread
+from queue import Queue
 import time
 import xml.etree.ElementTree as ET
 
@@ -67,16 +68,27 @@ def tap(label, fallback=None):
 Path("screens").mkdir(exist_ok=True)
 assert shell("getprop", "ro.kernel.qemu") == "1"
 print(adb("install", "-r", "android/out/ThumbDeck.apk").decode())
-helper = subprocess.Popen([sys.executable, "-u", "ThumbDeck.py", "--demo", "--bind", "127.0.0.1"],
+# Record synthetic events in the demo backend without injecting desktop input.
+record_demo = """
+import ThumbDeck as td
+class RecordDemo(td.Demo):
+    def key(self, key, down):
+        print("control", key, "down" if down else "up", flush=True)
+td.Demo = RecordDemo
+td.main()
+"""
+helper = subprocess.Popen([sys.executable, "-u", "-c", record_demo, "--demo", "--bind", "127.0.0.1"],
                           stdout=subprocess.PIPE, text=True)
 try:
     pin = next(line for line in helper.stdout if "One-time code" in line).split()[-1]
     paired = Event()
+    events = Queue()
     def watch_helper():
         for line in helper.stdout:
             if "Phone paired." in line:
                 paired.set()
-                return
+            elif line.startswith("control "):
+                events.put(line.strip())
     Thread(target=watch_helper, daemon=True).start()
     adb("reverse", "tcp:8765", "tcp:8765")
     shell("input", "keyevent", "82")
@@ -103,6 +115,12 @@ try:
     print("PASS Android client paired with the PC helper over adb reverse.", flush=True)
     time.sleep(1)
     capture("02-vanilla")
+    sprint, sneak = wait_for("Sprint"), wait_for("Sneak")
+    shell("input", "swipe", *sprint, *sneak, "950")
+    sequence = [events.get(timeout=5) for _ in range(4)]
+    assert sequence == ["control ctrl down", "control ctrl up",
+                        "control shift down", "control shift up"], sequence
+    print("PASS Android swipe across Sprint and Sneak produced ordered press/release events.", flush=True)
     tap("Edit layout", (1985, 68))
     capture("03-editor")
     wait_for("Save")

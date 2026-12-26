@@ -29,8 +29,11 @@ class Element {
     this.style={setProperty(k,v){this[k]=v}};
     this.children=[];this.firstChild={style:{}};this.value='';this.clientWidth=800;this.clientHeight=320;
   }
-  closest(s){return s==='.key'&&this.dataset.i!==undefined?this:null}
-  appendChild(el){this.children.push(el)}
+  closest(s){
+    if (s==='.key.swipeable') return this.className?.split(' ').includes('swipeable')?this:null;
+    return s==='.key'&&this.dataset.i!==undefined?this:null
+  }
+  appendChild(el){el.parentNode=this;this.children.push(el)}
   replaceChildren(){this.children=[]}
   setAttribute(){}
   setPointerCapture(){}
@@ -60,7 +63,7 @@ assert.equal(localAddress('192.168.4.2'),'192.168.4.2:8765');
 assert.equal(localAddress('http://10.0.0.4:8020/'),'10.0.0.4:8020');
 assert.equal(localAddress('127.0.0.1'),'127.0.0.1:8765');
 for(const addr of ['127.0.0.2','https://example.com','8.8.8.8','192.168.1.256','172.32.0.2','10.0.1.2:99999','192.168.4.3:80','10.2.0.1/evil'])assert.equal(localAddress(addr),'');
-const oldProfile=factory();oldProfile.name='Classic';oldProfile.buttons[4].label='Bag';
+const oldProfile=factory(false);oldProfile.name='Classic';oldProfile.buttons[4].label='Bag';
 const myProfile=clone(oldProfile);myProfile.buttons[4].label='Backpack';
 const migrated=upgrade({layouts:[oldProfile,myProfile],index:1});
 assert.equal(migrated.layouts[0].name,'Vanilla');assert.equal(migrated.layouts[migrated.index].buttons[4].label,'Backpack');
@@ -88,6 +91,39 @@ pointerUp(event(1,0,0,joy,'pointerup'));expectKeys('');
 pointerUp(event(3,0,0,surface,'pointerup'));
 const slot={closest:s=>s==='i'?slot:bar,parentNode:bar,dataset:{slot:8},classList:{add(){}}};
 pointerDown(event(4,0,0,slot));expectKeys('9');pointerUp(event(4,0,0,slot,'pointerup'));expectKeys('');
+// Two independent touches, with the swipe target changing under captured events.
+const [, ,sprint,sneak,bag]=surface.children;
+assert.equal(current.buttons[2].mode,'swipe');
+assert.equal(current.buttons[3].mode,'swipe');
+assert.equal(oldProfile.buttons[2].mode,'hold');
+const savedV12={version:2,index:0,layouts:[factory(false)]};
+assert.equal(upgrade(savedV12).layouts[0].buttons[2].mode,'hold');
+assert(valid(savedV12.layouts[0]));
+assert.equal(valid({...current,buttons:[{...current.buttons[3],mode:'typo'}]}),false);
+function dragOver(id,target){
+ document.elementFromPoint=()=>target;
+ pointerMove(event(id,20,10,surface,'pointermove'));
+}
+pointerDown(event(11,box.x+box.width*.87,box.y+box.height*.13,joy));
+pointerDown(event(12,10,10,sprint));expectKeys('ctrl d w');
+const before=ws.frames.length;
+dragOver(12,sprint);assert.equal(ws.frames.length,before);
+dragOver(12,sneak);expectKeys('d shift w');assert.equal(last().x,0);
+dragOver(12,bag);expectKeys('d w');
+dragOver(12,null);expectKeys('d w');
+dragOver(12,hit);expectKeys('d w');
+dragOver(12,sprint);expectKeys('ctrl d w');
+pointerDown(event(13,20,10,sneak));expectKeys('ctrl d shift w');
+dragOver(12,sneak);expectKeys('d shift w');
+pointerUp(event(13,20,10,surface,'pointerup'));expectKeys('d shift w');
+pointerUp(event(12,20,10,surface,'pointerup'));expectKeys('d w');
+pointerUp(event(11,0,0,joy,'pointerup'));expectKeys('');
+pointerDown(event(14,10,10,surface));dragOver(14,sneak);expectKeys('');
+pointerUp(event(14,20,10,surface,'pointerup'));
+pointerDown(event(15,10,10,sprint));dragOver(15,sneak);
+pointerUp(event(15,20,10,surface,'lostpointercapture'));expectKeys('');
+assert.equal(touches.size,0);
+console.log('PASS  swipe transfer with joystick, gaps, re-entry, two fingers, look and lost capture');
 current.buttons[2].mode='toggle';
 pointerDown(event(5,0,0,surface.children[2]));
 pointerUp(event(5,0,0,surface.children[2],'pointerup'));expectKeys('ctrl');
@@ -102,12 +138,15 @@ $('#cancel').onclick();assert.equal(current.buttons[0].x,oldX);
 startEdit();
 $('#add').onclick();$('#keyBtn').onclick();
 const n=draft.buttons.length;
-for(const [id,value] of Object.entries({caption:'Storm',key:'r',icon:'bolt',shape:'round',behavior:'hold',tone:'Rose',scale:'70',opacity:'75'}))$('#'+id).value=value;
+for(const [id,value] of Object.entries({caption:'Storm',key:'r',icon:'bolt',shape:'round',behavior:'swipe',tone:'Rose',scale:'70',opacity:'75'}))$('#'+id).value=value;
+$('#behavior').onchange();assert.equal($('#swipeHelp').hidden,false);
 $('#apply').onclick();
+assert.equal(draft.buttons[n-1].mode,'swipe');
 assert.equal(draft.buttons[n-1].key,'r');
 assert.equal(draft.buttons[n-1].opacity,75);
 $('#done').onclick();assert.equal(JSON.parse(localStorage.getItem(storeKey)).layouts[0].buttons[n-1].label,'Storm');
 assert(valid(current));assert.equal(valid({...current,buttons:[{...current.buttons[2],key:'Control+Alt+Delete'}]}),false);
+assert.equal(JSON.parse(localStorage.getItem(storeKey)).layouts[0].buttons[n-1].mode,'swipe');
 startEdit();openControl(n-1);$('#trash').onclick();$('#done').onclick();
 assert.equal(current.buttons.length,n-1);
 $('#profile').onclick();$('#copy').onclick();assert.equal(current.name,'Vanilla copy');

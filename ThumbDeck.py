@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ThumbDeck 1.2 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
+"""ThumbDeck 1.3 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
 
 Windows: py -3 ThumbDeck.py       Linux: python3 ThumbDeck.py
 On the same trusted Wi-Fi or a USB tether, open the printed http:// address in Chrome on your phone. Enter the code once,
@@ -81,6 +81,9 @@ header button{height:calc(var(--bar) - 8px);min-width:35px;background:transparen
 .key small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:94%;color:#e4edf5;font-size:clamp(8px,calc(var(--h)*.191),18px)}
 .key svg{height:40%;width:50%}
 .key.round{border-radius:50%;box-shadow:inset 0 0 0 3px #0a121875,inset 0 0 0 4px color-mix(in srgb,var(--t) 12%,transparent),0 3px 8px #0a0f18}
+.key.swipeable:after{content:"";position:absolute;bottom:4%;width:25%;height:2px;border-radius:2px;background:currentColor;opacity:.85;pointer-events:none}
+.editing .key.swipeable{outline-color:var(--a)}
+.card .fields .swipe-help{grid-column:1/-1;color:#a2ead9;font-size:12px;line-height:1.35;margin:0}
 .key.round small{font-size:clamp(8px,calc(var(--h)*.16),15px)}
 .key.held,.hot i.held{background:var(--t);color:#08131e;box-shadow:0 0 20px color-mix(in srgb,var(--t) 30%,transparent);border-color:#fafafa88}
 .held small{color:#0c1b24}
@@ -231,7 +234,7 @@ function button(label,key,x,y,icon='key',tone='Ice',size=51,shape='tile'){
 }
 function stick(){return {...base('stick',.14,.602,152,'Mint'),dirs:['w','a','s','d']}}
 function hot(){return {...base('hot',.476,.868,42,'Mint'),slots:[...'123456789']}}
-function factory(){
+function factory(swipePair=true){
  const buttons=[
  stick(),hot(),
  button('Sprint','ctrl',.065,.147,'sprint','Mint'),
@@ -242,6 +245,8 @@ function factory(){
  button('Jump','space',.764,.674,'jump','Mint',78,'round'),
  button('Attack','mouse1',.904,.502,'sword','Coral',81,'round'),
  button('Use','mouse2',.904,.844,'use','Sky',72,'round')];
+ // Give fresh layouts one swipe pair without changing existing profiles.
+ if(swipePair)for(const b of buttons)if(b.key==='ctrl'||b.key==='shift')b.mode='swipe';
  return {name:'Vanilla',sensitivity:135,invert:false,tap:true,vibe:false,dead:18,hints:true,buttons};
 }
 function valid(p){
@@ -251,7 +256,7 @@ function valid(p){
  const many=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(k=>one(k,keys));
  return p&&str(p.name,24)&&p.name.trim()&&num(p.sensitivity,10,400)&&num(p.dead,5,55)&&
  ['invert','tap','vibe','hints'].every(k=>typeof p[k]==='boolean')&&Array.isArray(p.buttons)&&p.buttons.length<=45&&p.buttons.every(b=>b&&num(b.x,0,1)&&num(b.y,0,1)&&num(b.size,24,240)&&num(b.opacity,15,100)&&one(b.tone,colors)&&
- ((b.type==='key'&&str(b.label,14)&&one(b.key,keys)&&symbols.includes(b.icon)&&['tile','round'].includes(b.shape)&&['hold','toggle'].includes(b.mode))||
+ ((b.type==='key'&&str(b.label,14)&&one(b.key,keys)&&symbols.includes(b.icon)&&['tile','round'].includes(b.shape)&&['hold','toggle','swipe'].includes(b.mode))||
  (b.type==='stick'&&many(b.dirs,4))||(b.type==='hot'&&many(b.slots,9))));
 }
 const storeKey='thumbdeck-v1';
@@ -259,7 +264,7 @@ let db={version:2,index:0,layouts:[factory()]};
 // Remove only unchanged starter templates from older browser installations.
 function upgrade(d){
  if(d.version===2)return d;
- const old=factory();
+ const old=factory(false);
  old.name='Classic';old.buttons[4].label='Bag';
  const prior=clone(old);prior.name='Tensura';
  [...'zxcv'].forEach((c,i)=>prior.buttons.push(button('Skill '+(i+1),c,.565+i*.086,.147,'key','Lilac')));
@@ -297,7 +302,7 @@ function draw(){
  }
  p.buttons.forEach((b,i)=>{
    const el=document.createElement('div');
-   el.className='key '+(b.type==='key'?'action':b.type)+(b.shape==='round'?' round':'');
+   el.className='key '+(b.type==='key'?'action':b.type)+(b.shape==='round'?' round':'')+(b.type==='key'&&b.mode==='swipe'?' swipeable':'');
    el.setAttribute('aria-label',label(b));el.setAttribute('role','button');el.dataset.i=i;
    el.style.setProperty('--t',colors[b.tone]);el.style.opacity=b.opacity/100;
    if(b.type==='stick')el.innerHTML=svg('stick')+'<div class="knob"></div>';
@@ -449,6 +454,18 @@ function chooseSlot(p,el){
  p.el.querySelectorAll('i').forEach(s=>s.classList.toggle('chosen',s===slot));
  p.highlight=slot;p.keys=[key];highlight();emit();
 }
+// Only gestures started on a swipeable button can switch buttons.
+// Pointer capture keeps move events on the surface, so hit-test the live position.
+function swipeTo(p,target){
+ const hit=target?.closest('.key.swipeable');
+ const el=hit?.parentNode===surface?hit:null;
+ if(el===p.highlight)return;
+ p.el=p.highlight=el;
+ p.keys=el?[current.buttons[Number(el.dataset.i)].key]:[];
+ if(el)buzz();
+ highlight();
+ emit();
+}
 function pointerDown(e){
  if(e.pointerType==='mouse'&&e.button!==0)return;
  e.preventDefault();
@@ -461,11 +478,14 @@ function pointerDown(e){
  }
  if(!live){toast(paired?'Switch to Minecraft on the laptop':'Waiting for the laptop');return}
  if(!$('#overlay').hidden||!$('#pair').hidden)return;
- if(el&&[...touches.values()].some(t=>t.el===el))return;
+ if(el&&b.mode!=='swipe'&&[...touches.values()].some(t=>t.el===el))return;
  surface.setPointerCapture(e.pointerId);
  const p={el,i,b,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,start:performance.now(),keys:[],type:b?b.type:'look',dist:0};
  touches.set(e.pointerId,p);
  if(!b)return;
+ if(b.type==='key'&&b.mode==='swipe'){
+   p.type='swipe';swipeTo(p,el);return;
+ }
  buzz();
  if(p.type==='stick'){p.box=el.getBoundingClientRect();joystick(p,e);return}
  if(p.type==='hot'){chooseSlot(p,e.target);return}
@@ -486,6 +506,7 @@ function pointerMove(e){
  }
  const p=touches.get(e.pointerId);
  if(!p)return;
+ if(p.type==='swipe'){swipeTo(p,document.elementFromPoint(e.clientX,e.clientY));return}
  if(p.type==='stick'){joystick(p,e);return}
  if(p.type==='hot'){chooseSlot(p,document.elementFromPoint(e.clientX,e.clientY));return}
  if(p.type!=='look'&&!['mouse1','mouse2'].includes(p.b.key))return;
@@ -618,13 +639,20 @@ function openControl(i,newButton=false){
  const common=slider('scale','Size',key?30:stick?70:28,key?150:stick?230:92,b.size)+slider('opacity','Opacity',15,100,b.opacity);
  const specific=key?field('caption','Label',b.label)+choice('key','Binding',keys,b.key)+
     choice('icon','Symbol',Object.fromEntries(symbols.map(k=>[k,k==='key'?'Key name':k[0].toUpperCase()+k.slice(1)])),b.icon)+
-    choice('behavior','Press mode',{hold:'Hold',toggle:'Toggle'},b.mode)+choice('shape','Shape',{tile:'Tile',round:'Circle'},b.shape):
+    choice('behavior','Press mode',{hold:'Hold',toggle:'Toggle',swipe:'Swipeable'},b.mode)+
+    '<p class="swipe-help" id="swipeHelp" hidden>Slide between swipeable buttons to switch. Sliding off releases the key. Use Hold to drag and aim with a mouse button.</p>'+
+    choice('shape','Shape',{tile:'Tile',round:'Circle'},b.shape):
     (stick?b.dirs:b.slots).map((k,n)=>choice('slot'+n,stick?['Up','Left','Down','Right'][n]:'Slot '+(n+1),keys,k)).join('');
  const back=()=>{if(newButton)draft.buttons.splice(i,1);hide();draw()};
  modal((newButton?'Add ':'Edit ')+(key?'button':stick?'joystick':'hotbar'),'<div class="fields">'+specific+
     choice('tone','Color',Object.fromEntries(Object.keys(colors).map(c=>[c,c])),b.tone)+common+
     '</div><div class="actions"><button id="trash" class="negative">'+(newButton?'Cancel':'Remove')+'</button><button id="apply" class="primary">Apply</button></div>',back);
  ranges();
+ if(key){
+   const mode=$('#behavior');
+   mode.onchange=()=>{$('#swipeHelp').hidden=mode.value!=='swipe'};
+   mode.onchange();
+ }
  $('#trash').onclick=()=>{draft.buttons.splice(i,1);hide();draw()};
  $('#apply').onclick=()=>{
    if(key)Object.assign(b,{label:$('#caption').value.trim(),key:$('#key').value,icon:$('#icon').value,shape:$('#shape').value,mode:$('#behavior').value});
