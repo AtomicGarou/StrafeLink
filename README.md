@@ -56,9 +56,17 @@ Replace the sample IP with your PC's address. Direct USB uses `adb reverse` and 
 
 A hotbar highlight records the last slot you touched on the phone. ThumbDeck does not read inventory, game state or screen contents. It sends keyboard and mouse input. Check the multiplayer server's rules on input tools.
 
+## Swipe between buttons
+
+With a new **Vanilla** layout, hold the joystick forward with one thumb. With the other, press **Sprint** and slide to **Sneak** without lifting. The PC releases Ctrl before pressing Shift. Slide back to sprint. Moving into a gap or lifting your finger releases the key. The joystick stays active.
+
+To customize a saved layout, choose **Edit**, tap a button, set **Press mode → Swipeable** and tap **Apply**. Repeat for the other buttons in the group and tap **Save**. Swipeable buttons have a short underline. You can try this in the Android app under **Try layout**.
+
+A swipe starts only on a swipeable button. Starting in empty space still turns the camera. Keep **Attack** and **Use** on **Hold** to aim while pressing. Set **Sneak** to **Hold** if you want to keep crouching when your thumb slides off the button. Previously saved layouts keep their original modes.
+
 ## Make it yours
 
-- Tap **Edit**, then drag any control. Tap a button to change its label, key, symbol, shape, size, color, opacity and hold or toggle behavior. Tap **Apply**, then **Save**. Cancel discards draft edits.
+- Tap **Edit**, then drag any control. Tap a button to change its label, key, symbol, shape, size, color, opacity and press mode. Tap **Apply**, then **Save**. Cancel discards draft edits.
 - Use **Add** to create more buttons, joysticks or hotbars. The list icon reaches controls that overlap. Tap any control in the editor to remove it. Each layout supports up to 45 controls.
 - Edit a joystick to remap each direction. Edit the hotbar to change each slot. Bindings use a fixed list of game keys and mouse buttons. There are no command strings or macros.
 - Tap **Vanilla** at the top to manage layouts, duplicate a profile or create a new Vanilla or blank layout. Keep up to 25 profiles. Use the sliders icon for look sensitivity, invert Y, dead zone, vibration, swipe hint and tap-to-click.
@@ -100,12 +108,14 @@ node test_controls.cjs
 
 Use `python3` on Linux if needed. The Python tests exercise the local server, Windows input structures, key mappings, focus checks and shutdown. Platform-specific tests load real system APIs only on the corresponding desktop. Automated tests send no input to other applications. The JavaScript tests run the shipped client logic with simulated touches and a lightweight fake DOM under Node 22+. They check movement and aiming together, hotbar selection, layout edits, saving and layout geometry. They do not replace a test on a real touchscreen with Minecraft running.
 
+The optional browser test uses Python Playwright and Chrome. Run `python3 browser_smoke.py` to check simultaneous joystick and swipe gestures, saved edits and reconnection against a local demo helper. The Android emulator test also checks the order of key presses and releases during a swipe across Sprint and Sneak.
+
 ### Verify the Android preview
 
-[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/51953446642) for the version 1.2 APK in this repository. The SHA-256 checksum of the APK is
+[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/51955754314) for the version 1.3 APK in this repository. The SHA-256 checksum of the APK is
 
 ~~~text
-d5808adbab9a64794603b291ee343def9f6681c5d3966b50e09bbd3c0be70856
+c5e65011cd7b61919cc3a741481a1937f404945e0bcbf6eb19e78f49bc32eb99
 ~~~
 
 ### Build the app
