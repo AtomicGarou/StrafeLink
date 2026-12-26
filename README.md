@@ -1,42 +1,47 @@
 # ThumbDeck
 
-Use your Android phone as a customizable touch controller for Minecraft Java on **Windows or Linux**. Watch the game on your computer and use the phone for movement, aiming, hotbar slots and modded skills. The phone shows controls only. No Android app, video stream, Minecraft mod or extra Python packages are needed.
+Use an Android phone as a customizable controller for **Minecraft Java on Windows or Linux**. Watch the game on your PC while you move, look, jump and use items from your phone. The default **Vanilla** layout works with standard Minecraft key bindings. You can add controls for any modpack later.
 
-## Get started
+[Install the Android preview](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck.apk) · [Download the PC helper and source](https://github.com/AtomicGarou/ThumbDeck/archive/refs/heads/main.zip)
 
-[Download the project ZIP](https://github.com/AtomicGarou/ThumbDeck/archive/refs/heads/main.zip) and extract it. Connect both devices to the same trusted Wi-Fi. Start Minecraft Java in your usual launcher.
+The helper turns touch controls into keyboard and mouse input on the PC. No Minecraft mod, streaming, cloud account or pip packages are needed. You can also use your phone browser.
 
-### Windows 10 and 11
+![Vanilla layout on an Android phone with a joystick, nine hotbar slots and editable action buttons](docs/vanilla.png)
 
-1. Install [Python 3 for Windows](https://www.python.org/downloads/windows/) if needed. Use Python 3.9 or newer.
-2. Open the extracted folder and double-click **Start-ThumbDeck.bat**. Keep it next to `ThumbDeck.py`. Both programs should run as your normal desktop user.
-3. If Windows asks about network access, use only your trusted private network. Keep your firewall enabled.
+## 1. Start the PC helper
 
-You can also open PowerShell in that folder and run the app directly.
+Extract the ZIP. Use Python 3.9 or later. Keep the terminal open while playing.
 
-~~~powershell
-py -3 .\ThumbDeck.py
-~~~
+- **Windows 10 or 11.** Install [Python 3](https://www.python.org/downloads/windows/) if needed. Double-click **Start-ThumbDeck.bat** in the extracted folder, next to ThumbDeck.py. Run both Minecraft and ThumbDeck as your normal user. If prompted for network access, allow only your trusted private network.
+- **Linux Mint and other X11 desktops.** In the extracted folder, open a terminal and run `python3 ThumbDeck.py`. The helper uses X11 and XTest. Native Wayland and macOS sessions are unsupported.
 
-If the Python launcher is unavailable, try `python .\ThumbDeck.py`.
+## 2. Choose a connection
 
-### Linux Mint and other X11 desktops
+**Wi-Fi** is the simplest option if both devices share a trusted home network. Start the helper normally.
 
-Open a terminal in the extracted folder. Use Python 3.9 or newer with X11 and XTest installed.
+**USB tethering** works with a data cable and needs no developer options. Connect your phone, search Android settings for **USB tethering**, switch it on, then start the helper normally. Use the **PC's USB adapter IPv4 address** in the app. If the helper shows your Wi-Fi address, use `ipconfig` on Windows or `ip -4 addr` on Linux to find the USB adapter. Restart the helper with `--bind` and that address. Tethering may route your PC's internet traffic through mobile data. A charge-only cable cannot carry the controls.
 
-~~~bash
-python3 ThumbDeck.py
-~~~
+In the app, **Use direct USB** is only for the debugging option below. With tethering, type the PC address.
 
-For a single-file installation, save [ThumbDeck.py](ThumbDeck.py) to Downloads and run `python3 ~/Downloads/ThumbDeck.py`. Native Wayland and macOS sessions are unsupported.
+**Direct USB** is an alternative for people who already use Android debugging. Install [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools), put `adb` on PATH and authorize only your own PC for USB debugging. Connect one phone by data cable. Run the matching command in the extracted folder.
 
-### Pair your phone
+| System | Direct USB | USB tethering or Wi-Fi on a specific adapter |
+| --- | --- | --- |
+| Windows PowerShell | `.\Start-ThumbDeck.bat --usb` | `py -3 ThumbDeck.py --bind 192.168.42.10` |
+| Linux terminal | `python3 ThumbDeck.py --usb` | `python3 ThumbDeck.py --bind 192.168.42.10` |
 
-1. Open the full local address shown in the terminal in a recent Android browser. Include the `http://` prefix and port. Enter the six-digit code. Keep this tab and the terminal open.
-2. Rotate your phone sideways. The expand icon requests fullscreen. Click inside the Minecraft window on the computer. Wait for **Live** on the phone and test in a local world first.
-3. If you dual-boot, use **Export JSON** on the phone before switching systems. Import it if the new address opens the default layouts.
+Replace the sample IP with your PC's address. Direct USB uses `adb reverse` and listens only on PC loopback. The helper removes its port mapping on normal shutdown. Turn off USB debugging when finished if you no longer need it.
 
-**Stop** by pressing Ctrl+C in the terminal. To connect a different phone or a new tab, stop and restart ThumbDeck to get a fresh code. The pause button on the phone releases the controls while leaving the game running.
+## 3. Pair and play
+
+1. Install **ThumbDeck.apk** on Android 8 or newer with an up-to-date Android System WebView. Open it in landscape. Tap **Try layout** to edit offline, then **Pause → Connect to PC** to return.
+2. For Wi-Fi or USB tethering, enter the **Android app address** printed by the helper. For `--usb` only, tap **Use direct USB**. If you chose a custom port, enter `127.0.0.1:PORT` manually. Enter the six-digit code and tap **Connect controller**.
+3. Open Minecraft Java, focus its window and look for **Live** on the phone. Test in a local world first. The phone's pause button releases held controls while the game continues.
+4. Press **Ctrl+C** in the PC terminal to stop. Restart the helper for a new code when switching phones, apps or tabs.
+
+**Browser alternative.** Open the full browser URL printed by the PC helper in a recent phone browser. Enter the code and keep the tab open. Browser layouts are saved separately for each address and port. You can move them into the APK with **Export JSON** and **Import JSON**.
+
+**Preview updates.** Each automated APK build has a temporary signing key. Export custom layouts before upgrading. Android may require uninstalling a previous preview first, which clears app storage. Use the matching PC helper from this version.
 
 ## First layout
 
@@ -46,31 +51,30 @@ For a single-file installation, save [ThumbDeck.py](ThumbDeck.py) to Downloads a
 | Empty space | Swipe to look or tap for left click |
 | Attack / Use | Hold left / right mouse button. Drag while holding to aim |
 | Jump / Sprint / Sneak | Space / Left Ctrl / Left Shift |
-| Bag / Swap / Menu | E / F / Esc |
+| Inventory / Swap / Menu | E / F / Esc |
 | Hotbar | 1 through 9. Slide across the slots to change selection |
-| Tensura skills 1–4 | Z, X, C, V. Change these to match your own key binds |
 
-A hotbar highlight records the last slot you touched on the phone. ThumbDeck does not read inventory, skills, game state or screen contents. It sends keyboard and mouse input. Check the multiplayer server's rules on input tools.
+A hotbar highlight records the last slot you touched on the phone. ThumbDeck does not read inventory, game state or screen contents. It sends keyboard and mouse input. Check the multiplayer server's rules on input tools.
 
 ## Make it yours
 
 - Tap **Edit**, then drag any control. Tap a button to change its label, key, symbol, shape, size, color, opacity and hold or toggle behavior. Tap **Apply**, then **Save**. Cancel discards draft edits.
 - Use **Add** to create more buttons, joysticks or hotbars. The list icon reaches controls that overlap. Tap any control in the editor to remove it. Each layout supports up to 45 controls.
 - Edit a joystick to remap each direction. Edit the hotbar to change each slot. Bindings use a fixed list of game keys and mouse buttons. There are no command strings or macros.
-- Tap **Tensura** at the top to switch to Classic, duplicate a layout or start from a blank one. Keep up to 25 profiles. Use the sliders icon for look sensitivity, invert Y, dead zone, vibration, swipe hint and tap-to-click.
-- Use **Export JSON** to back up a profile. **Import JSON** adds a copy. Layouts are kept in the phone browser under the laptop address and port. Export before the address changes, switching browsers or clearing browser data.
+- Tap **Vanilla** at the top to manage layouts, duplicate a profile or create a new Vanilla or blank layout. Keep up to 25 profiles. Use the sliders icon for look sensitivity, invert Y, dead zone, vibration, swipe hint and tap-to-click.
+- Use **Export JSON** to back up a profile. **Import JSON** adds a copy. The APK keeps its layouts on your phone even when the PC address changes. Export before clearing app data.
 
 ## Connection and input safety
 
 Use a private network you trust. This app uses unencrypted HTTP and WebSockets. Someone in a position to intercept traffic could see or alter inputs and pairing data. Never expose the port to the internet or use shared public Wi-Fi.
 
-The helper listens on one local IPv4 address, checks the host and WebSocket origin, accepts a one-time code, slows repeated wrong guesses and keeps a session key in the paired tab. It accepts one active controller at a time. It serves the controller page only. There is no remote file browser, shell, desktop streaming or internet relay.
+The helper listens on one local IPv4 address, checks the host and WebSocket origin, accepts a one-time code, slows repeated wrong guesses and keeps a session key in the paired app or tab. It accepts one active controller at a time. It serves the controller page only. There is no remote file browser, shell, desktop streaming or internet relay.
 
 The helper checks the focused game window before accepting input and sends releases on focus loss, socket closure or a stalled connection. The timeout for a stale hold is approximately 0.65 seconds. Window focus checks are a precaution with limits. Stop the helper before doing anything sensitive. Do not rely on it to prevent all possible input outside the game.
 
 ## Troubleshooting
 
-- **Page will not open**. Use the printed address on your phone. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
+- **Connection fails.** Use the printed address on your phone. The Android app needs the 1.2 helper or newer. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
 - **Focus Minecraft stays on screen**. Run with `--pick` while the game is already open. Switch to its window within six seconds. This selects a Java window by ID, which helps with custom modpack titles. Restart the helper if the selected window is recreated.
 - **Camera won't turn**. Check that input is live and Minecraft has captured the cursor. Try switching Raw Input off in Minecraft's mouse settings if available. Increase sensitivity on the phone if needed.
 - **Layout preview**. The `--demo` option pairs normally but sends no desktop input. The phone displays Demo.
@@ -87,7 +91,7 @@ Run the relevant command from the extracted folder.
 
 ## Development
 
-Everything needed at runtime is in `ThumbDeck.py`. The embedded controller page uses HTML, CSS and JavaScript. The host uses Python's standard library. It selects Windows SendInput or Linux X11/XTest at startup through `ctypes`. The same controller page and profile format work on both platforms.
+The desktop server and browser controller live in `ThumbDeck.py`. The embedded controller page uses HTML, CSS and JavaScript. The host uses Python's standard library. It selects Windows SendInput or Linux X11/XTest at startup through `ctypes`. The same controller page and profile format work on both platforms.
 
 ~~~bash
 python -m unittest -v
@@ -95,5 +99,19 @@ node test_controls.cjs
 ~~~
 
 Use `python3` on Linux if needed. The Python tests exercise the local server, Windows input structures, key mappings, focus checks and shutdown. Platform-specific tests load real system APIs only on the corresponding desktop. Automated tests send no input to other applications. The JavaScript tests run the shipped client logic with simulated touches and a lightweight fake DOM under Node 22+. They check movement and aiming together, hotbar selection, layout edits, saving and layout geometry. They do not replace a test on a real touchscreen with Minecraft running.
+
+### Verify the Android preview
+
+[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/51953446642) for the version 1.2 APK in this repository. The SHA-256 checksum of the APK is
+
+~~~text
+d5808adbab9a64794603b291ee343def9f6681c5d3966b50e09bbd3c0be70856
+~~~
+
+### Build the app
+
+With JDK 17+, Python 3, zip, OpenSSL, Android SDK platform 35 and build tools 35.0.0 installed, set `ANDROID_HOME` and run `bash android/build.sh` on Linux. The output is `android/out/ThumbDeck.apk`. The build embeds the controller page, signs the APK and verifies its signature. For locally signed updates use your own private `THUMBDECK_KEYSTORE` with alias `thumbdeck` and set `THUMBDECK_PASSWORD` in your environment. Never commit signing keys or passwords.
+
+The [Android workflow](https://github.com/AtomicGarou/ThumbDeck/actions/workflows/android.yml) builds a preview and runs a smoke test on an Android emulator. The download at the top is a pinned preview. Future workflow runs do not replace it automatically.
 
 ThumbDeck is an independent controller project. It has no affiliation with Mojang, Microsoft, or any launcher or modpack developer.
