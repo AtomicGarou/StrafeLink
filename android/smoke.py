@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import select
 import time
 import xml.etree.ElementTree as ET
 
@@ -27,26 +28,39 @@ def wait_for(label, timeout=20):
     if label == "Edit layout":
         names.add("edit")
     while time.monotonic() < end:
-        xml = shell("uiautomator", "dump", "/sdcard/deck-view.xml")
-        if "dumped" not in xml:
+        try:
+            xml = shell("uiautomator", "dump", "/sdcard/deck-view.xml")
+            if "dumped" not in xml:
+                time.sleep(1)
+                continue
+            tree = ET.fromstring(shell("cat", "/sdcard/deck-view.xml"))
+        except (subprocess.SubprocessError, ET.ParseError):
+            time.sleep(1)
             continue
-        tree = ET.fromstring(shell("cat", "/sdcard/deck-view.xml"))
         texts = []
         for obj in tree.iter("node"):
             title = obj.get("content-desc") or obj.get("text")
             if not title:
                 continue
             texts.append(title)
-            if title.strip().lower() in names:
+            if any(obj.get(a, "").strip().lower() in names for a in ("text", "content-desc")):
                 bounds = [int(n) for n in re.findall(r'\d+', obj.get("bounds"))]
                 if len(bounds) == 4:
                     x1, y1, x2, y2 = bounds
                     return (x1 + x2) // 2, (y1 + y2) // 2
     raise AssertionError("Cannot find %s. Displayed labels: %s" % (label, texts[:30]))
 
-def tap(label):
-    shell("input", "tap", *wait_for(label))
-    time.sleep(0.6)
+def tap(label, fallback=None):
+    try:
+        point = wait_for(label, 8 if fallback else 20)
+    except AssertionError:
+        if not fallback:
+            raise
+        # WebView does not always publish its accessibility tree immediately.
+        # Only the first screen of this fixed Pixel 5 image has coordinate fallbacks.
+        point = fallback
+    shell("input", "tap", *point)
+    time.sleep(1)
 
 Path("screens").mkdir(exist_ok=True)
 assert shell("getprop", "ro.kernel.qemu") == "1"
@@ -58,7 +72,7 @@ try:
     adb("reverse", "tcp:8765", "tcp:8765")
     shell("input", "keyevent", "82")
     print(shell("am", "start", "-W", "-n", "io.github.atomicgarou.thumbdeck/.MainActivity"))
-    time.sleep(4)
+    time.sleep(7)
     # Android displays a system instructions bubble on first immersive launch.
     try:
         shell("input", "tap", *wait_for("Got it", timeout=5))
@@ -66,29 +80,31 @@ try:
     except AssertionError:
         pass
     capture("01-connect")
-    tap("Try layout")
-    wait_for("Vanilla")
-    capture("02-vanilla")
-    tap("Edit layout")
-    wait_for("Save")
-    capture("03-editor")
-    tap("Cancel")
-    tap("Pause controller")
-    tap("Connect to PC")
-    tap("Use direct USB")
+    tap("Use direct USB", (1370, 855))
     shell("input", "text", pin)
     shell("input", "keyevent", "66")
-    time.sleep(2)
+    time.sleep(3)
     if "mInputShown=true" in shell("dumpsys", "input_method"):
         shell("input", "keyevent", "4")
-    capture("04-submitted")
-    try:
-        wait_for("Demo", timeout=4)
-    except AssertionError:
-        tap("Connect controller")
-        wait_for("Demo")
-    capture("05-paired")
-    print("PASS Android app installed, previewed Vanilla, opened the editor and paired over adb reverse.")
+        time.sleep(1)
+    if not select.select([helper.stdout], [], [], 3)[0]:
+        tap("Connect controller", (864, 740))
+    assert select.select([helper.stdout], [], [], 8)[0], "Helper did not confirm the pairing"
+    assert "Phone paired." in helper.stdout.readline()
+    print("PASS Android client paired with the PC helper over adb reverse.", flush=True)
+    time.sleep(1)
+    capture("02-vanilla")
+    tap("Edit layout", (1985, 68))
+    capture("03-editor")
+    wait_for("Save")
+    tap("Cancel")
+    wait_for("Demo")
+    tap("Pause controller")
+    tap("Disconnect")
+    tap("Try layout", (1550, 728))
+    wait_for("Preview")
+    capture("04-preview")
+    print("PASS Android Vanilla layout, editor, disconnect and offline preview.")
 finally:
     capture("last")
     helper.terminate()

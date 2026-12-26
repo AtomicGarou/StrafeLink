@@ -61,7 +61,7 @@ jobs:
             export ANDROID_AVD_HOME="$(dirname "$found")"
           fi
           emulator -list-avds
-          emulator -avd thumbdeck -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-metrics -memory 2048 > "$RUNNER_TEMP/avd.log" 2>&1 &
+          emulator -avd thumbdeck -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-metrics -memory 4096 -cores 4 > "$RUNNER_TEMP/avd.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" || true' EXIT
           for attempt in {1..120}; do
