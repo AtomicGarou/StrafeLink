@@ -448,7 +448,7 @@ function draw(){
  }
  p.buttons.forEach((b,i)=>{
    const el=document.createElement('div');
-   el.className='key '+(b.type==='key'?'action':b.type)+(b.shape==='round'?' round':'')+(b.type==='key'&&b.mode==='swipe'?' swipeable':'');
+   el.className='key '+(b.type==='key'?'action':b.type)+(b.type==='key'?' '+b.shape:'')+(b.type==='key'&&b.mode==='swipe'?' swipeable':'');
    if(b.type==='key'){
      const keep=b.key==='gui'||b.key==='drawer';
      el.hidden=!editing&&!keep&&((hiddenControls&&b.hideable!==false)||(b.inDrawer&&!drawerOpen));

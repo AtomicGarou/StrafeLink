@@ -218,6 +218,7 @@ for (const [w,h] of [[620,230],[820,338],[1180,650]]){
   for(const s of rects.slice(i+1))assert(s.x>=r.x+r.width||s.x+s.width<=r.x||s.y>=r.y+r.height||s.y+s.height<=r.y);
  }
 }
+assert(by('↖').className.split(' ').includes('panel'));
 down(1,by('↖'));matches('a w');
 down(2,by('PRI'));matches('a mouse1 w');
 document.elementFromPoint=()=>by('↗');
