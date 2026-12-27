@@ -2,9 +2,9 @@
 
 Use an Android phone as a customizable controller for **Minecraft Java on Windows or Linux**. Watch the game on your PC while you move, look, jump and use items from your phone. The default **Vanilla** layout works with standard Minecraft key bindings. You can add controls for any modpack later.
 
-[Download ThumbDeck 1.5 ZIP](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck-1.5.zip) · [Install the Android preview](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck.apk) · [Download the PC helper and source](https://github.com/AtomicGarou/ThumbDeck/archive/refs/heads/main.zip)
+[Download ThumbDeck 1.6 ZIP](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck-1.6.zip) · [Install the Android preview](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck.apk) · [Download the PC helper and source](https://github.com/AtomicGarou/ThumbDeck/archive/refs/heads/main.zip)
 
-For a quick test, extract the 1.5 ZIP and open **START-HERE.txt**. It includes the signed APK, Windows launcher and Python helper for both desktops.
+For a quick test, extract the 1.6 ZIP and open **START-HERE.txt**. It includes the signed APK, Windows launcher and Python helper for both desktops.
 
 The helper turns touch controls into keyboard and mouse input on the PC. No Minecraft mod, streaming, cloud account or pip packages are needed. You can also use your phone browser.
 
@@ -70,7 +70,7 @@ Replace the sample IP with your PC's address. Direct USB uses `adb reverse` and 
 
 **Browser alternative.** Open the full browser URL printed by the PC helper in a recent phone browser. Enter the code and keep the tab open. Browser layouts are saved separately for each address and port. You can move them into the APK with **Export JSON** and **Import JSON**.
 
-**Preview updates.** Each automated APK build has a temporary signing key. Export each custom layout to Downloads before removing the old preview. The 1.5 preview uses a different signature from 1.4. Check your exported files before uninstalling the previous preview, which clears its storage. Install 1.5, then choose **Try layout → center dot → layout name → Import JSON**. You can also use the 1.5 PC helper in a browser without replacing the APK.
+**Preview updates.** Each automated APK build has a temporary signing key. Export each custom layout to Downloads before removing the old preview. The 1.6 preview uses a different signature from 1.5. Check your exported files before uninstalling the previous preview, which clears its storage. Install 1.6, then choose **Try layout → center dot → layout name → Import JSON**. You can also use the 1.6 PC helper in a browser without replacing the APK.
 
 ## Vanilla layout
 
@@ -84,6 +84,12 @@ Replace the sample IP with your PC's address. Direct USB uses `adb reverse` and 
 | Hotbar | 1 through 9. Slide across the slots to change selection |
 
 A hotbar highlight records the last slot you touched on the phone. ThumbDeck does not read inventory, game state or screen contents. It sends keyboard and mouse input. Check the multiplayer server's rules on input tools.
+
+## Touchpad and feedback
+
+Swipe in empty space to look around. ThumbDeck sends the first movement as soon as it has a whole pixel to send, combines rapid updates and sends any remaining movement when you lift your finger. You can turn off **Tap to click** in Settings to use the pad for aiming only.
+
+Holding the pad sends no click. Use **Use** on Vanilla or **SEC** on the Mojo pad for right-click. You can still hold those buttons while aiming. The Android app suppresses long-press feedback. To keep a brief vibration only when you release a quick button tap, enable **Vibrate on short button taps** in Settings.
 
 ## Swipe between buttons
 
@@ -111,7 +117,7 @@ The helper checks the focused game window before accepting input and sends relea
 
 ## Troubleshooting
 
-- **Connection fails.** Use the printed address on your phone. Use the matching 1.5 PC helper. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
+- **Connection fails.** Use the printed address on your phone. Use the matching 1.6 PC helper. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
 - **Focus Minecraft stays on screen**. Run with `--pick` while the game is already open. Switch to its window within six seconds. This selects a Java window by ID, which helps with custom modpack titles. Restart the helper if the selected window is recreated.
 - **Camera won't turn**. Check that input is live and Minecraft has captured the cursor. Try switching Raw Input off in Minecraft's mouse settings if available. Increase sensitivity on the phone if needed.
 - **Layout preview**. The `--demo` option pairs normally but sends no desktop input. The toolbar displays Demo.
@@ -137,14 +143,14 @@ node test_controls.cjs
 
 Use `python3` on Linux if needed. The Python tests exercise the local server, Windows input structures, key mappings, focus checks and shutdown. Platform-specific tests load real system APIs only on the corresponding desktop. Automated tests send no input to other applications. The JavaScript tests run the shipped client logic with simulated touches and a lightweight fake DOM under Node 22+. They check movement and aiming together, hotbar selection, layout edits, saving and layout geometry. They do not replace a test on a real touchscreen with Minecraft running.
 
-The optional browser test uses Python Playwright and Chrome. Run `python3 browser_smoke.py` to check simultaneous joystick and swipe gestures, saved edits, reconnection, opening and dismissing the toolbar, D-pad diagonals while holding PRI, the drawer, keyboard and layout import against a local demo helper. The Android emulator test also checks the order of key presses and releases during a swipe across Sprint and Sneak.
+The optional browser test uses Python Playwright and Chrome. Run `python3 browser_smoke.py` to check simultaneous joystick and swipe gestures, saved edits, reconnection, opening and dismissing the toolbar, D-pad diagonals while holding PRI, the drawer, keyboard and layout import against a local demo helper. The Android emulator checks that holding the pad sends no click, swiping moves the camera, holding Jump presses Space until release, and swiping across Sprint and Sneak sends keys in order.
 
 ### Verify the Android preview
 
-[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/52060542361) for the version 1.5 APK in this repository. The SHA-256 checksum of the APK is
+[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/52108574183) for the version 1.6 APK in this repository. The SHA-256 checksum of the APK is
 
 ~~~text
-86502720408290ba040268363097e6a069521c5d6bb0ad91a2ecae975563fc8a
+1774cb9503850f241c0cd86d7eb2a853d0c42b67a1740e8e2c18c7a994b0cf01
 ~~~
 
 ### Build the app
