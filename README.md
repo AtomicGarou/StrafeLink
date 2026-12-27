@@ -8,9 +8,19 @@ The helper turns touch controls into keyboard and mouse input on the PC. No Mine
 
 ![Vanilla layout on an Android phone with a joystick, nine hotbar slots and editable action buttons](docs/vanilla.png)
 
+## Find the toolbar
+
+Swipe **right to left** along the very top of the controller, or tap the **dot at the top center**. The toolbar slides in on the left. Swipe left on the panel, tap its arrow, or tap outside to hide it. Opening the toolbar releases game inputs. A swipe starting in the camera area or on a control stays with that control.
+
+![ThumbDeck tools on the left side of the controller](docs/toolbar.png)
+
+- **Green** means the phone is paired with the PC. If you see **Focus Minecraft**, switch to your game window to enable input. Demo mode also pairs, but sends no real key presses.
+- **Red** means the phone is offline, previewing a layout or reconnecting. Tap the dot to read the status. In preview, choose **Pause → Connect to PC** when ready.
+- Tap to skip the launch animation. It also respects the browser's reduced motion preference.
+
 ## Try the Mojo pad
 
-On Android, tap **Try layout → Vanilla → Mojo pad**. The name at the top always opens the layout picker. You can try the controls and edit your layout before connecting to a computer.
+On Android, tap **Try layout → center dot → Vanilla → Mojo pad**. The current layout name in the toolbar opens the layout picker. You can try the controls and edit your layout before connecting to a computer.
 
 ![ThumbDeck Mojo pad with a rectangular eight-way D-pad, primary and secondary mouse buttons and two rows of numbers](docs/mojo-pad.png)
 
@@ -21,7 +31,7 @@ On Android, tap **Try layout → Vanilla → Mojo pad**. The name at the top alw
 
 ### Bring your own layout
 
-Tap the current layout name, choose **Import JSON**, then select a ThumbDeck profile or a **Mojo v3 button layout**. The app reads it locally and adds a new profile. Exported files use ThumbDeck's format. You can switch back to your previous profile at any time.
+Open the toolbar, tap the current layout name, choose **Import JSON**, then select a ThumbDeck profile or a **Mojo v3 button layout**. The app reads it locally and adds a new profile. Exported files use ThumbDeck's format. You can switch back to your previous profile at any time.
 
 Mojo import supports up to 45 buttons in a file of up to 256 KiB. It maps supported keyboard and mouse bindings, toggle and swipe modes, labels and opacity. Buttons may move to fit the phone without overlap. The launcher mouse switch becomes a precision toggle. Launcher-only actions, unsupported key codes, nested drawers and joystick definitions cannot be imported. Add ThumbDeck's own drawer or joystick in **Edit → Add**.
 
@@ -51,14 +61,14 @@ Replace the sample IP with your PC's address. Direct USB uses `adb reverse` and 
 
 ## 3. Pair and play
 
-1. Install **ThumbDeck.apk** on Android 8 or newer with an up-to-date Android System WebView. Open it in landscape. Tap **Try layout** to edit offline, then **Pause → Connect to PC** to return.
+1. Install **ThumbDeck.apk** on Android 8 or newer with an up-to-date Android System WebView. Open it in landscape. Tap **Try layout** to edit offline, then **center dot → Pause → Connect to PC** to return.
 2. For Wi-Fi or USB tethering, enter the **Android app address** printed by the helper. For `--usb` only, tap **Use direct USB**. If you chose a custom port, enter `127.0.0.1:PORT` manually. Enter the six-digit code and tap **Connect controller**.
-3. Open Minecraft Java, focus its window and look for **Live** on the phone. Test in a local world first. The phone's pause button releases held controls while the game continues.
+3. Open Minecraft Java, focus its window and look for the green dot. Open the toolbar to check for **Live**. Test in a local world first. The phone's pause button releases held controls while the game continues.
 4. Press **Ctrl+C** in the PC terminal to stop. Restart the helper for a new code when switching phones, apps or tabs.
 
 **Browser alternative.** Open the full browser URL printed by the PC helper in a recent phone browser. Enter the code and keep the tab open. Browser layouts are saved separately for each address and port. You can move them into the APK with **Export JSON** and **Import JSON**.
 
-**Preview updates.** Each automated APK build has a temporary signing key. Export each custom layout to Downloads before removing the old preview. To move from the 1.3 preview to 1.4, uninstall 1.3, install 1.4, then import your saved files. Uninstalling clears app storage. Use the matching 1.4 PC helper for the new keys.
+**Preview updates.** Each automated APK build has a temporary signing key. Export each custom layout to Downloads before removing the old preview. The 1.5 preview uses a different signature from 1.4. Check your exported files before uninstalling the previous preview, which clears its storage. Install 1.5, then choose **Try layout → center dot → layout name → Import JSON**. You can also use the 1.5 PC helper in a browser without replacing the APK.
 
 ## Vanilla layout
 
@@ -86,7 +96,7 @@ A swipe starts only on a swipeable button. Starting in empty space still turns t
 - Tap **Edit**, then drag any control. Tap a button to change its label, key, symbol, shape, size, color, opacity and press mode. Tap **Apply**, then **Save**. Cancel discards draft edits.
 - Use **Add** to create more buttons, joysticks or hotbars. The list icon reaches controls that overlap. Tap any control in the editor to remove it. Each layout supports up to 45 controls.
 - Edit a joystick to remap each direction. Edit the hotbar to change each slot. Bindings use a fixed list of game keys and mouse buttons. There are no command strings or macros.
-- Tap the layout name at the top to manage layouts, duplicate a profile or create a new Vanilla, Mojo pad or blank layout. Keep up to 25 profiles. Use the sliders icon for look sensitivity, invert Y, dead zone, vibration, swipe hint and tap-to-click.
+- Tap the center dot and then the layout name to manage layouts, duplicate a profile or create a new Vanilla, Mojo pad or blank layout. Keep up to 25 profiles. Use **Settings** for look sensitivity, invert Y, dead zone, vibration, swipe hint and tap-to-click.
 - Use **Export JSON** to back up a profile. **Import JSON** adds a copy. The APK keeps its layouts on your phone even when the PC address changes. Export before clearing app data.
 
 ## Connection and input safety
@@ -99,10 +109,10 @@ The helper checks the focused game window before accepting input and sends relea
 
 ## Troubleshooting
 
-- **Connection fails.** Use the printed address on your phone. Use the matching 1.4 PC helper. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
+- **Connection fails.** Use the printed address on your phone. Use the matching 1.5 PC helper. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
 - **Focus Minecraft stays on screen**. Run with `--pick` while the game is already open. Switch to its window within six seconds. This selects a Java window by ID, which helps with custom modpack titles. Restart the helper if the selected window is recreated.
 - **Camera won't turn**. Check that input is live and Minecraft has captured the cursor. Try switching Raw Input off in Minecraft's mouse settings if available. Increase sensitivity on the phone if needed.
-- **Layout preview**. The `--demo` option pairs normally but sends no desktop input. The phone displays Demo.
+- **Layout preview**. The `--demo` option pairs normally but sends no desktop input. The toolbar displays Demo.
 - **Windows input is blocked**. Close ThumbDeck and the game, then reopen both as a normal user. Check for a mismatch in administrator privileges. Windows bindings follow physical US keyboard positions. Remap any keys that differ in your layout.
 - **Missing Linux desktop libraries**. On Mint the package names are `libx11-6` and `libxtst6`. No pip packages are needed. Run the helper from a graphical X11 session.
 
@@ -125,14 +135,14 @@ node test_controls.cjs
 
 Use `python3` on Linux if needed. The Python tests exercise the local server, Windows input structures, key mappings, focus checks and shutdown. Platform-specific tests load real system APIs only on the corresponding desktop. Automated tests send no input to other applications. The JavaScript tests run the shipped client logic with simulated touches and a lightweight fake DOM under Node 22+. They check movement and aiming together, hotbar selection, layout edits, saving and layout geometry. They do not replace a test on a real touchscreen with Minecraft running.
 
-The optional browser test uses Python Playwright and Chrome. Run `python3 browser_smoke.py` to check simultaneous joystick and swipe gestures, saved edits, reconnection, D-pad diagonals while holding PRI, the drawer, keyboard and layout import against a local demo helper. The Android emulator test also checks the order of key presses and releases during a swipe across Sprint and Sneak.
+The optional browser test uses Python Playwright and Chrome. Run `python3 browser_smoke.py` to check simultaneous joystick and swipe gestures, saved edits, reconnection, opening and dismissing the toolbar, D-pad diagonals while holding PRI, the drawer, keyboard and layout import against a local demo helper. The Android emulator test also checks the order of key presses and releases during a swipe across Sprint and Sneak.
 
 ### Verify the Android preview
 
-[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/51987549576) for the version 1.4 APK in this repository. The SHA-256 checksum of the APK is
+[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/52060542361) for the version 1.5 APK in this repository. The SHA-256 checksum of the APK is
 
 ~~~text
-1762a5f659847367e3afbe19bb05eac21a0377cd5da28958c58af2161bba9a3c
+86502720408290ba040268363097e6a069521c5d6bb0ad91a2ecae975563fc8a
 ~~~
 
 ### Build the app
