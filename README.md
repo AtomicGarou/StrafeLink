@@ -2,9 +2,11 @@
 
 Use an Android phone as a customizable controller for **Minecraft Java on Windows or Linux**. Watch the game on your PC while you move, look, jump and use items from your phone. The default **Vanilla** layout works with standard Minecraft key bindings. You can add controls for any modpack later.
 
-[Download ThumbDeck 1.6 ZIP](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck-1.6.zip) · [Install the Android preview](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck.apk) · [Download the PC helper and source](https://github.com/AtomicGarou/ThumbDeck/archive/refs/heads/main.zip)
+[Download ThumbDeck 1.7 ZIP](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck-1.7.zip) · [Install the Android preview](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck.apk) · [Download the PC helper and source](https://github.com/AtomicGarou/ThumbDeck/archive/refs/heads/main.zip)
 
-For a quick test, extract the 1.6 ZIP and open **START-HERE.txt**. It includes the signed APK, Windows launcher and Python helper for both desktops.
+For a quick test, extract the 1.7 ZIP and open **START-HERE.txt**. It includes the signed APK, Windows launcher and Python helper for both desktops. To see the intro without installing anything, open **launch.svg** in a browser and reload to replay.
+
+**New in 1.7** · [Preview the startup animation](docs/launch.svg). Two light trails trace the controller and the ThumbDeck logo appears. Tap anywhere to skip. The intro lasts 1.86 seconds and stays off when the browser reports reduced motion.
 
 The helper turns touch controls into keyboard and mouse input on the PC. No Minecraft mod, streaming, cloud account or pip packages are needed. You can also use your phone browser.
 
@@ -18,7 +20,6 @@ Swipe **right to left** along the very top of the controller, or tap the **dot a
 
 - **Green** means the phone is paired with the PC. If you see **Focus Minecraft**, switch to your game window to enable input. Demo mode also pairs, but sends no real key presses.
 - **Red** means the phone is offline, previewing a layout or reconnecting. Tap the dot to read the status. In preview, choose **Pause → Connect to PC** when ready.
-- Tap to skip the launch animation. It also respects the browser's reduced motion preference.
 
 ## Try the Mojo pad
 
@@ -70,7 +71,7 @@ Replace the sample IP with your PC's address. Direct USB uses `adb reverse` and 
 
 **Browser alternative.** Open the full browser URL printed by the PC helper in a recent phone browser. Enter the code and keep the tab open. Browser layouts are saved separately for each address and port. You can move them into the APK with **Export JSON** and **Import JSON**.
 
-**Preview updates.** Each automated APK build has a temporary signing key. Export each custom layout to Downloads before removing the old preview. The 1.6 preview uses a different signature from 1.5. Check your exported files before uninstalling the previous preview, which clears its storage. Install 1.6, then choose **Try layout → center dot → layout name → Import JSON**. You can also use the 1.6 PC helper in a browser without replacing the APK.
+**Preview updates.** Each automated APK build has a temporary signing key. Export each custom layout to Downloads before removing the old preview. The 1.7 preview uses a different signature from 1.6. Check your exported files before uninstalling the previous preview, which clears its storage. Install 1.7, then choose **Try layout → center dot → layout name → Import JSON**. You can also use the 1.7 PC helper in a browser without replacing the APK.
 
 ## Vanilla layout
 
@@ -117,7 +118,7 @@ The helper checks the focused game window before accepting input and sends relea
 
 ## Troubleshooting
 
-- **Connection fails.** Use the printed address on your phone. Use the matching 1.6 PC helper. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
+- **Connection fails.** Use the printed address on your phone. Use the matching 1.7 PC helper. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
 - **Focus Minecraft stays on screen**. Run with `--pick` while the game is already open. Switch to its window within six seconds. This selects a Java window by ID, which helps with custom modpack titles. Restart the helper if the selected window is recreated.
 - **Camera won't turn**. Check that input is live and Minecraft has captured the cursor. Try switching Raw Input off in Minecraft's mouse settings if available. Increase sensitivity on the phone if needed.
 - **Layout preview**. The `--demo` option pairs normally but sends no desktop input. The toolbar displays Demo.
@@ -143,14 +144,14 @@ node test_controls.cjs
 
 Use `python3` on Linux if needed. The Python tests exercise the local server, Windows input structures, key mappings, focus checks and shutdown. Platform-specific tests load real system APIs only on the corresponding desktop. Automated tests send no input to other applications. The JavaScript tests run the shipped client logic with simulated touches and a lightweight fake DOM under Node 22+. They check movement and aiming together, hotbar selection, layout edits, saving and layout geometry. They do not replace a test on a real touchscreen with Minecraft running.
 
-The optional browser test uses Python Playwright and Chrome. Run `python3 browser_smoke.py` to check simultaneous joystick and swipe gestures, saved edits, reconnection, opening and dismissing the toolbar, D-pad diagonals while holding PRI, the drawer, keyboard and layout import against a local demo helper. The Android emulator checks that holding the pad sends no click, swiping moves the camera, holding Jump presses Space until release, and swiping across Sprint and Sneak sends keys in order.
+The optional browser test uses Python Playwright and Chrome. Run `python3 browser_smoke.py` to check intro sizing, skip behavior, reduced motion, simultaneous joystick and swipe gestures, saved edits, reconnection, opening and dismissing the toolbar, D-pad diagonals while holding PRI, the drawer, keyboard and layout import against a local demo helper. The Android emulator checks that holding the pad sends no click, swiping moves the camera, holding Jump presses Space until release, and swiping across Sprint and Sneak sends keys in order.
 
 ### Verify the Android preview
 
-[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/52108574183) for the version 1.6 APK in this repository. The SHA-256 checksum of the APK is
+[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/52122272778) for the version 1.7 APK in this repository. The SHA-256 checksum of the APK is
 
 ~~~text
-1774cb9503850f241c0cd86d7eb2a853d0c42b67a1740e8e2c18c7a994b0cf01
+09563874962ad670adfac823b696670e25413db6bfe466a0ec0b35cc51742f5f
 ~~~
 
 ### Build the app
