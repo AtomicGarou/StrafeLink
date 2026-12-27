@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const js = fs.readFileSync(__dirname+'/ThumbDeck.py','utf8').split('<script>')[1].split('</script>')[0];
 const fake = {
   console, assert, crypto:require('node:crypto').webcrypto,
-  performance: require('node:perf_hooks').performance,
+  performance:{now:()=>0},
   document: {hidden:false, querySelector:get, querySelectorAll:()=>[], createElement:()=>new Element(),
              addEventListener(){}},
   window: {addEventListener(){}}, location:{host:'127.0.0.1:8765'},
@@ -85,10 +85,11 @@ pointerMove(event(2,575,118,hit));
 assert.equal(last().x,27);assert.equal(last().y,-13);
 pointerDown(event(3,400,180,surface));
 pointerUp(event(2,575,118,hit,'pointerup'));expectKeys('d w');
+performance.now=()=>10;
 pointerMove(event(3,440,190,surface));
 assert.equal(last().x,54);
 pointerUp(event(1,0,0,joy,'pointerup'));expectKeys('');
-pointerUp(event(3,0,0,surface,'pointerup'));
+pointerUp(event(3,440,190,surface,'pointerup'));
 const slot={closest:s=>s==='i'?slot:bar,parentNode:bar,dataset:{slot:8},classList:{add(){}}};
 pointerDown(event(4,0,0,slot));expectKeys('9');pointerUp(event(4,0,0,slot,'pointerup'));expectKeys('');
 // Two independent touches, with the swipe target changing under captured events.
@@ -273,3 +274,56 @@ for(const bad of ['window.close()', '1/0', 'px(0);1', '@other', '(', '1+'.repeat
 assert.throws(()=>importMojo({...ref,mControlDataList:[{...ref.mControlDataList[0],keycodes:[-100]}]},'No.json'));
 console.log('PASS  panel fit, diagonal chords, action drawer, keyboard, GUI, Mojo import and input validation');
 `.replace(/@([a-z_]+)/g,(_,name)=>'$'+'{'+name+'}'),pad);
+
+// Deterministic high-frequency input. No animation frame should be needed.
+for(const id of Object.keys(dom))delete dom[id];
+let clock=0,timer=0;
+const timers=new Map(), pulses=[];
+const motion=vm.createContext({...fake,localStorage:storage(),sessionStorage:storage(),
+  performance:{now:()=>clock},navigator:{vibrate:n=>pulses.push(n)},pulses,
+  requestAnimationFrame:()=>assert.fail('Motion should not wait on the display'),
+  setTimeout(fn,delay){timers.set(++timer,{fn,time:clock+delay});return timer},
+  clearTimeout(id){timers.delete(id)},
+  advance(n){clock+=n;for(const [id,t] of timers)if(clock>=t.time){timers.delete(id);t.fn()}}
+});
+vm.runInContext(js,motion);
+vm.runInContext(String.raw`
+$('#overlay').hidden=true;
+connect('123456');ws.onopen();
+ws.onmessage({data:JSON.stringify({epoch:1,state:'live'})});
+current.vibe=true;current.sensitivity=100;
+function touch(x,type='pointermove',target=surface,id=1,button=0){
+ return {clientX:x,clientY:100,pointerId:id,pointerType:'touch',type,target,button,preventDefault(){}};
+}
+const last=()=>ws.frames.at(-1);
+const secondary=surface.children.find(el=>current.buttons[el.dataset.i].key==='mouse2');
+const jump=surface.children.find(el=>current.buttons[el.dataset.i].key==='space');
+ws.frames.length=0;
+pointerDown(touch(10,'pointerdown'));
+rawMove(touch(15));assert.equal(last().x,5);
+advance(1);rawMove(touch(18));pointerMove(touch(15));
+advance(1);rawMove(touch(23));pointerMove(touch(23));
+assert.equal(ws.frames.length,1);advance(5);
+assert.equal(last().x,8);assert.equal(ws.frames.length,2);
+advance(1);rawMove(touch(25));pointerUp(touch(28,'pointerup'));
+assert.equal(last().x,5);assert.equal(ws.frames.reduce((n,p)=>n+p.x,0),18);
+assert(ws.frames.every(p=>!p.k.length));advance(20);assert.equal(ws.frames.length,3);
+pointerDown(touch(0,'pointerdown'));pointerMove(touch(.5));pointerMove(touch(1.25));
+assert.equal(last().x,1);pointerMove(touch(10));pointerUp(touch(10,'pointercancel'));
+assert.equal(last().x,0);const afterCancel=ws.frames.length;advance(100);
+assert.equal(ws.frames.length,afterCancel);
+ws.frames.length=0;
+pointerDown(touch(5,'pointerdown'));advance(1200);pointerUp(touch(5,'pointerup'));
+pointerDown(touch(5,'pointerdown',surface,1,2));assert.equal(touches.size,0);
+assert(ws.frames.every(p=>!p.k.length));assert.equal(pulses.length,0);
+pointerDown(touch(5,'pointerdown',jump));assert.equal(last().k[0],'space');
+advance(1200);pointerUp(touch(5,'pointerup',jump));assert.equal(pulses.length,0);
+assert.equal(last().k.length,0);
+pointerDown(touch(5,'pointerdown',secondary));assert.equal(last().k[0],'mouse2');
+advance(100);pointerUp(touch(5,'pointerup',secondary));assert.equal(pulses.length,1);
+assert.equal(last().k.length,0);
+pointerDown(touch(50,'pointerdown'));advance(50);pointerUp(touch(50,'pointerup'));
+assert.equal(ws.frames.at(-2).k[0],'mouse1');assert.equal(last().k.length,0);
+assert.equal(pulses.length,1);
+console.log('PASS  immediate motion, sample coalescing, final delta, cancellation, quiet holds, left tap and SEC');
+`,motion);

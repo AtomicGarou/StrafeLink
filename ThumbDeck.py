@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ThumbDeck 1.4 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
+"""ThumbDeck 1.6 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
 
 Windows: py -3 ThumbDeck.py       Linux: python3 ThumbDeck.py
 On the same trusted Wi-Fi or a USB tether, open the printed http:// address in Chrome on your phone. Enter the code once,
@@ -651,14 +651,16 @@ intro.onanimationend=e=>{if(e.target===intro)intro.hidden=true};
 setTimeout(()=>intro.hidden=true,2000);
 setStatus('Disconnected');
 const touches=new Map(),toggles=new Set();
-let mx=0,my=0,raf=0,editDrag=null;
+let mx=0,my=0,editDrag=null;
+let motionTimer=null,lastMotion=-Infinity;
+const motionInterval=7; // Leave room for button events under the 240 packet/s limit.
 let hiddenControls=false,drawerOpen=false,precision=false;
 function resetLayers(){
  hiddenControls=drawerOpen=precision=false;
  $('#typing').hidden=true;
 }
 function panelAction(key){
- clearAll();buzz();
+ clearAll();
  if(key==='keyboard'){openKeyboard();return}
  if(key==='gui')hiddenControls=!hiddenControls;
  if(key==='drawer')drawerOpen=!drawerOpen;
@@ -681,13 +683,15 @@ function openKeyboard(){
    const el=e.target.closest('[data-key]');
    if(!el||!live)return;
    e.preventDefault();kb.setPointerCapture(e.pointerId);
-   touches.set(e.pointerId,{type:'typing',keys:[el.dataset.key],highlight:el,el});
-   buzz();highlight();emit();
+   touches.set(e.pointerId,{type:'typing',keys:[el.dataset.key],highlight:el,el,start:performance.now()});
+   highlight();emit();
  };
  kb.onpointerup=kb.onpointercancel=kb.onlostpointercapture=pointerUp;
 }
 
 function clearAll(){
+ cancelMotion();
+ lastMotion=-Infinity;
  toolGesture=null;
   $('#typing').hidden=true;touches.clear();toggles.clear();mx=my=0;editDrag=null;
   $$('.held').forEach(e=>e.classList.remove('held'));
@@ -746,7 +750,12 @@ function connect(pin){
  };
 }
 $('#pairForm').onsubmit=e=>{e.preventDefault();connect($('#pin').value)};
+function cancelMotion(){
+ if(motionTimer!==null){clearTimeout(motionTimer);motionTimer=null}
+}
 function emit(){
+ // A button or release packet also flushes any pending mouse deltas.
+ cancelMotion();
  if(!ws||ws.readyState!==1||!paired)return;
  if(ws.bufferedAmount>4096){mx=my=0;ws.close();return}
  const held=new Set();
@@ -757,14 +766,33 @@ function emit(){
  const x=live?clamp(Math.trunc(mx),-512,512):0;
  const y=live?clamp(Math.trunc(my),-512,512):0;
  mx-=Math.trunc(mx);my-=Math.trunc(my);
+ if(x||y)lastMotion=performance.now();
  ws.send(JSON.stringify({e:epoch,k:[...held].slice(0,14),x,y}));
 }
-function nextFrame(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;emit()})}
+// Send the first usable sample immediately, independent of rendering.
+// Combine only closely spaced samples. A timer flushes the last movement
+// even if the finger comes to a stop without lifting.
+function scheduleMotion(){
+ if(!paired||!live||!ws||ws.readyState!==1)return;
+ if(!Math.trunc(mx)&&!Math.trunc(my))return;
+ const wait=motionInterval-(performance.now()-lastMotion);
+ if(wait<=0&&ws.bufferedAmount<512){emit();return}
+ if(ws.bufferedAmount>4096){emit();return}
+ if(motionTimer===null){
+   motionTimer=setTimeout(()=>{
+     motionTimer=null;
+     if(Math.trunc(mx)||Math.trunc(my))scheduleMotion();
+   },ws.bufferedAmount>=512?motionInterval:Math.ceil(wait));
+ }
+}
 setInterval(()=>{
  if(paired&&performance.now()-lastAck>3600){ws.close();return}
  emit()
 },145);
-function buzz(){if(current.vibe&&navigator.vibrate)navigator.vibrate(12)}
+function tapFeedback(p){
+ if(!current.vibe||p.type==='look'||p.type==='stick'||performance.now()-p.start>=220)return;
+ if(!p.dragged&&navigator.vibrate)navigator.vibrate(10);
+}
 function joystick(p,e){
  const r=p.box;
  let dx=(e.clientX-r.x-r.width/2)/(r.width*.34),dy=(e.clientY-r.y-r.height/2)/(r.height*.34);
@@ -800,13 +828,13 @@ function swipeTo(p,target){
  if(el===p.highlight)return;
  p.el=p.highlight=el;
  p.keys=el?boundKeys(current.buttons[Number(el.dataset.i)]):[];
- if(el)buzz();
  highlight();
  emit();
 }
 function pointerDown(e){
  if(toolsOpen)return;
- if(e.pointerType==='mouse'&&e.button!==0)return;
+ // The pad never emulates secondary click, including stylus barrel buttons.
+ if(e.button!==undefined&&e.button!==0){e.preventDefault();return}
  e.preventDefault();
  const el=e.target.closest('.key'),i=el?Number(el.dataset.i):-1,b=controls().buttons[i];
  if(editing){
@@ -822,11 +850,11 @@ function pointerDown(e){
  surface.setPointerCapture(e.pointerId);
  const p={el,i,b,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,start:performance.now(),keys:[],type:b?b.type:'look',dist:0};
  touches.set(e.pointerId,p);
+ p.aim=!b||(b.type==='key'&&b.mode!=='swipe'&&(b.look??['mouse1','mouse2'].includes(b.key)));
  if(!b)return;
  if(b.type==='key'&&b.mode==='swipe'){
    p.type='swipe';swipeTo(p,el);return;
  }
- buzz();
  if(p.type==='stick'){p.box=el.getBoundingClientRect();joystick(p,e);return}
  if(p.type==='hot'){chooseSlot(p,e.target);return}
  if(b.mode==='toggle'){
@@ -846,17 +874,33 @@ function pointerMove(e){
  }
  const p=touches.get(e.pointerId);
  if(!p)return;
+ if(!p.dragged&&(Math.abs(e.clientX-p.sx)>=6||Math.abs(e.clientY-p.sy)>=6))p.dragged=true;
  if(p.type==='swipe'){swipeTo(p,document.elementFromPoint(e.clientX,e.clientY));return}
  if(p.type==='stick'){joystick(p,e);return}
  if(p.type==='hot'){chooseSlot(p,document.elementFromPoint(e.clientX,e.clientY));return}
- if(p.type!=='look'&&!(p.b.look??['mouse1','mouse2'].includes(p.b.key)))return;
+ if(p.aim&&!p.raw)moveCamera(p,e);
+}
+function moveCamera(p,e,flushLater=true){
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
- p.dist+=Math.hypot(dx,dy);
+ if(!Number.isFinite(dx)||!Number.isFinite(dy)||(!dx&&!dy))return;
  p.x=e.clientX;p.y=e.clientY;
+ if(!p.dragged){
+   p.dist+=Math.hypot(dx,dy);
+   p.dragged=p.dist>=6;
+ }
+ if(!live||!paired)return;
  const speed=current.sensitivity/100*(precision ? .35 : 1);
  mx+=dx*speed;
  my+=dy*speed*(current.invert?-1:1);
- nextFrame();
+ if(flushLater)scheduleMotion();
+}
+// A regular pointermove can repeat the same samples that arrived via
+// pointerrawupdate. Choose one movement stream per finger.
+function rawMove(e){
+ const p=touches.get(e.pointerId);
+ if(!p?.aim||editing||toolsOpen)return;
+ p.raw=true;
+ moveCamera(p,e);
 }
 function pointerUp(e){
  if(editDrag&&editDrag.id===e.pointerId){
@@ -867,13 +911,23 @@ function pointerUp(e){
  const p=touches.get(e.pointerId);
  if(!p)return;
  if(e.type==='pointercancel'||e.type==='lostpointercapture'){clearAll();return}
- if(e.type==='pointerup'&&p.type==='look'&&current.tap&&p.dist<6&&performance.now()-p.start<250){
+ if(p.aim)moveCamera(p,e,false);
+ tapFeedback(p);
+ if(e.type==='pointerup'&&p.type==='look'&&current.tap&&!p.dragged&&performance.now()-p.start<250){
    p.keys=['mouse1'];emit();
  }
  if(p.type==='stick')p.el.querySelector('.knob').style.transform='';
  touches.delete(e.pointerId);highlight();emit();
 }
 surface.onpointerdown=pointerDown;surface.onpointermove=pointerMove;
+if(window.isSecureContext&&'onpointerrawupdate' in window){
+ surface.addEventListener('pointerrawupdate',rawMove,{passive:true});
+}
+// Suppress native long-press gestures on the controller only. Do not
+// interfere with text input, clipboard actions or sliders in the editor.
+function blockPadDefault(e){if(e.cancelable)e.preventDefault()}
+surface.ontouchstart=blockPadDefault;
+surface.onauxclick=surface.onselectstart=surface.ondragstart=blockPadDefault;
 surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=pointerUp;
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#pad'))e.preventDefault()});
 window.addEventListener('blur',clearAll);
@@ -926,7 +980,7 @@ function check(id,title,value){return '<label class="check"><input type="checkbo
 function ranges(){$$('#panel input[type=range]').forEach(el=>el.oninput=()=>el.parentElement.querySelector('output').textContent=el.value+(['scale','width'].includes(el.id)?'':'%'))}
 $('#tune').onclick=()=>{
  modal('Controller settings','<div class="fields">'+slider('speed','Look sensitivity',10,400,current.sensitivity)+slider('dead','Stick dead zone',5,55,current.dead)+
- check('invert','Invert vertical look',current.invert)+check('tap','Tap to click',current.tap)+check('vibe','Vibrate on press',current.vibe)+check('hints','Show swipe hint',current.hints)+
+ check('invert','Invert vertical look',current.invert)+check('tap','Tap to click',current.tap)+check('vibe','Vibrate on short button taps',current.vibe)+check('hints','Show swipe hint',current.hints)+
  '</div><div class="actions"><button id="apply" class="primary">Save settings</button></div>');
  ranges();
  $('#apply').onclick=()=>{

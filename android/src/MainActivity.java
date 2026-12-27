@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.*;
@@ -62,6 +63,21 @@ public final class MainActivity extends Activity {
             return;
         }
         view = new WebView(this);
+        // Avoid waiting for a display frame to deliver movement. Keep the
+        // WebView in charge of dispatching the original multi-touch stream.
+        view.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                v.requestUnbufferedDispatch(event);
+            }
+            return false;
+        });
+        // Chromium may give native hold feedback before the page cancels
+        // contextmenu. Keep text selection and paste available in form fields.
+        view.setHapticFeedbackEnabled(false);
+        view.setOnLongClickListener(v -> {
+            WebView.HitTestResult hit = view.getHitTestResult();
+            return hit == null || hit.getType() != WebView.HitTestResult.EDIT_TEXT_TYPE;
+        });
         view.setBackgroundColor(Color.rgb(10, 16, 25));
         root.addView(view, 0);
         WebSettings settings = view.getSettings();

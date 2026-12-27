@@ -55,6 +55,20 @@ def test_controller(browser, address, pin):
     keys()
     print('PASS Multi-touch in Chrome, joystick held while sliding between actions')
 
+    # Hold empty space through the long-press threshold, then drag without lifting.
+    start = len(frames)
+    touch('Start', dict(x=425, y=165, id=1))
+    page.wait_for_timeout(900)
+    touch('Move', dict(x=475, y=165, id=1))
+    touch('End')
+    assert not any(pkt['k'] for pkt in frames[start:]), frames[start:]
+    assert sum(pkt['x'] for pkt in frames[start:]) == 67, frames[start:]
+    touch('Start', at('Use', 1))
+    keys('mouse2')
+    touch('End')
+    keys()
+    print('PASS Chrome long hold, camera drag without a click and explicit right-click')
+
     def tools():
         page.tap('#beacon')
         page.wait_for_selector('#playBar')

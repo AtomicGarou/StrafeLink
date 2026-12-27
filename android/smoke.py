@@ -72,6 +72,8 @@ print(adb("install", "-r", "android/out/ThumbDeck.apk").decode())
 record_demo = """
 import ThumbDeck as td
 class RecordDemo(td.Demo):
+    def move(self, dx, dy):
+        print("motion", dx, dy, flush=True)
     def key(self, key, down):
         print("control", key, "down" if down else "up", flush=True)
 td.Demo = RecordDemo
@@ -83,10 +85,13 @@ try:
     pin = next(line for line in helper.stdout if "One-time code" in line).split()[-1]
     paired = Event()
     events = Queue()
+    moves = Queue()
     def watch_helper():
         for line in helper.stdout:
             if "Phone paired." in line:
                 paired.set()
+            elif line.startswith("motion "):
+                moves.put(line.strip())
             elif line.startswith("control "):
                 events.put(line.strip())
     Thread(target=watch_helper, daemon=True).start()
@@ -122,6 +127,17 @@ try:
     assert sequence == ["control ctrl down", "control ctrl up",
                         "control shift down", "control shift up"], sequence
     print("PASS Android swipe across Sprint and Sneak produced ordered press/release events.", flush=True)
+    # Keep a stationary touch down well past the Android long-press timeout.
+    shell("input", "swipe", cx, 510, cx, 510, 1100)
+    time.sleep(.35)
+    assert events.empty(), "Holding the touchpad emitted a key or mouse press"
+    shell("input", "swipe", cx, 510, cx + 265, 510, 420)
+    move = moves.get(timeout=5)
+    assert events.empty(), "A camera swipe emitted an unexpected click"
+    jump = wait_for("Jump")
+    shell("input", "swipe", *jump, *jump, 1000)
+    assert [events.get(timeout=5) for _ in range(2)] == ["control space down", "control space up"]
+    print("PASS Android hold without clicking, camera motion and sustained Jump.", flush=True)
     shell("input", "swipe", cx, cy, cx - 365, cy, 380)
     wait_for("Edit layout")
     capture("06-tools")
