@@ -171,6 +171,19 @@ vm.runInContext(String.raw`
 $('#overlay').hidden=true;
 $('#preview').onclick();
 assert(preview && live && !ws && $('#pair').hidden);
+assert.equal(beacon.dataset.state,'Disconnected');
+function swipeTools(x,y,dx,dy,end='pointerup',el=edge){
+ const start={target:el,currentTarget:el,pointerId:8,clientX:x,clientY:y};
+ el.onpointerdown(start);
+ el.onpointerup({...start,type:end,clientX:x+dx,clientY:y+dy});
+}
+swipeTools(300,9,70,0);assert(!toolsOpen);
+swipeTools(300,9,-90,0,'pointercancel');assert(!toolsOpen);
+swipeTools(300,9,-40,90);assert(!toolsOpen);
+swipeTools(300,9,-95,9);assert(toolsOpen);
+swipeTools(200,90,-90,3,'pointerup',toolBar);assert(!toolsOpen);
+beacon.onclick();assert(toolsOpen);scrim.onclick();assert(!toolsOpen);
+intro.onclick();assert(intro.hidden);
 assert.equal(current.name,'Vanilla');
 $('#pause').onclick();
 $('#pairAgain').onclick();
@@ -186,6 +199,17 @@ ws.onopen();
 assert.equal(ws.frames[0].pin,'123456');
 ws.onmessage({data:JSON.stringify({epoch:3,state:'demo'})});
 assert.equal($('#status').textContent,'Demo');
+assert.equal(beacon.dataset.state,'Connected');
+ws.onmessage({data:JSON.stringify({epoch:4,state:'wait'})});
+assert(!live&&beacon.dataset.state==='Connected'&&!$('#focusNote').hidden);
+ws.onmessage({data:JSON.stringify({epoch:5,state:'live'})});
+const moveKey=surface.children[2];
+pointerDown({pointerId:7,target:moveKey,preventDefault(){}});
+assert.deepEqual(ws.frames.at(-1).k.slice().join(''),'ctrl');
+swipeTools(300,9,-95,9);assert(toolsOpen&&touches.size===0);
+assert.equal(ws.frames.at(-1).k.length,0);
+ws.onclose();assert.equal(beacon.dataset.state,'Disconnected');
+console.log('PASS  toolbar gestures, released keys, disconnect, preview, focus and launch skip');
 assert.equal(localStorage.getItem('last-host'),'127.0.0.1');
 $('#pause').onclick();
 $('#pairAgain').onclick();

@@ -61,13 +61,6 @@ header{display:flex;align-items:center;justify-content:space-between;border-bott
 .tools{gap:5px;flex:none}
 header button{height:calc(var(--bar) - 8px);min-width:35px;background:transparent;font-size:12px;padding:0 9px;border-radius:9px}
 .icon{padding:0 7px;border-color:transparent}
-#profile{background:#172433;max-width:24vw}
-#profile span{max-width:13vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#profile svg{color:var(--a);width:16px}
-#profile svg:last-child{color:var(--muted);width:13px}
-#status{font-size:12px;display:flex;align-items:center;gap:7px;white-space:nowrap;color:#ffcb8c}
-#status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
-#status.good{color:var(--a)}
 #surfaceWrap{flex:1;display:grid;position:relative;overflow:hidden;background-image:radial-gradient(#a4c1e619 .9px,transparent 1.1px);background-size:18px 18px}
 #surface{position:absolute;inset:0;touch-action:none;overflow:hidden}
 #guide{position:absolute;left:47%;top:49%;transform:translate(-50%,-50%);display:grid;justify-items:center;color:#7991ae;gap:5px;pointer-events:none;letter-spacing:.13em;font-size:clamp(9px,3.3dvh,13px);font-weight:650}
@@ -116,6 +109,7 @@ header button{height:calc(var(--bar) - 8px);min-width:35px;background:transparen
 .card .span{grid-column:1/-1}
 .actions{display:flex;gap:7px;flex-wrap:wrap}
 .actions button{flex:1}
+.transfer{margin-top:8px}
 output{color:var(--a);font-variant-numeric:tabular-nums}
 #pair{background:radial-gradient(ellipse at 0% 40%,#0e3a40a3,transparent 65%),radial-gradient(ellipse at 100% 90%,#392f6396,transparent 60%),#080e17;z-index:9}
 #pair .card{width:min(390px,100%);padding:27px}
@@ -166,20 +160,105 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 #panel .sticky{position:sticky;bottom:-1px;background:#101b29;box-shadow:0 -6px 12px #101b29;padding:6px 0}
 #panel .shortcuts{margin:10px 0;display:flex;gap:8px}
 #panel .shortcuts button{flex:1}
+/* A small dedicated swipe strip keeps camera movement separate from navigation. */
+#pad{position:relative;--link:#ff6477}
+#pad.paired{--link:#50ee91}
+#edge{position:relative;flex:0 0 14px;z-index:2;touch-action:none}
+#edge:after{content:"";position:absolute;inset:0 0 -4px}
+#beacon{position:absolute;z-index:1;left:50%;top:0;transform:translateX(-50%);border:0;background:none;width:clamp(48px,9vw,86px);height:28px;padding:0;align-items:flex-start;touch-action:none}
+#beacon span{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:19px;background:#09121dfa;border:1px solid #334355;border-top:none;border-radius:0 0 14px 14px;box-shadow:0 2px 10px #0003}
+#beacon span:before,#beacon span:after{content:"";height:2px;border-radius:2px;background:#63778e;width:19%}
+#beacon i,#status:before{content:"";width:8px;height:8px;background:var(--link);border-radius:50%;box-shadow:0 0 9px var(--link);transition:background .18s,box-shadow .18s}
+#focusNote{position:absolute;top:22px;left:50%;transform:translateX(-50%);pointer-events:none;background:#09121de8;color:#ffe0a4;font-size:11px;border-radius:12px;white-space:nowrap;padding:4px 10px}
+#scrim,#playBar{position:absolute;z-index:3;visibility:hidden;pointer-events:none;transition:opacity .18s,transform .23s cubic-bezier(.18,.82,.27,1),visibility 0s .23s;opacity:0}
+#scrim{inset:0;background:#03091090}
+#playBar{left:max(8px,env(safe-area-inset-left));top:50%;z-index:4;transform:translate(-112%,-50%);
+ width:min(270px,64vw);max-height:calc(100% - 16px);overflow-y:auto;overscroll-behavior:contain;
+ background:linear-gradient(140deg,#192b3d,#0c1723 70%);border:1px solid #364e60;border-radius:20px;
+ padding:14px;box-shadow:0 16px 48px #0007;touch-action:pan-y}
+#pad.toolsOpen #playBar,#pad.toolsOpen #scrim{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+#pad.toolsOpen #playBar{transform:translate(0,-50%)}
+#playBar .row{justify-content:space-between}
+#playBar .brand{font-size:18px}
+#playBar .brand span{display:inline}
+#closeTools{height:34px;width:34px;border-radius:10px;color:#adc3d5;background:#233449}
+#status{display:flex;align-items:center;gap:8px;font-size:12px;color:#b9ccde;margin:6px 0 15px 4px}
+#profile{width:100%;max-width:none;display:flex;justify-content:flex-start;gap:9px;height:47px;border-color:#385867;background:#152d3a}
+#profile span{max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#profile svg{color:var(--a);width:18px;flex:none}
+#profile svg:last-child{margin-left:auto;color:#b6c8dc;width:15px}
+#playBar .tools{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+#playBar .tools button{flex:1;flex-direction:column;min-width:27%;height:61px;font-size:11px;padding:0 3px;gap:6px}
+#playBar .tools #full{flex-basis:100%;height:37px;flex-direction:row}
+#playBar .tools svg{color:var(--a);width:19px;height:19px}
+#playBar .tools #pause svg{color:#ffb49c}
+#playBar button:active{background:#254555}
+#playBar .railHint{display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;margin:12px 0 0;color:#96adc3}
+.railHint svg{width:14px;height:14px}
+@media(max-height:305px){#playBar{padding:10px}#playBar .railHint{display:none}#status{margin:4px 2px 9px}#playBar .tools button{height:50px}}
+/* Two blades meet at the center of a dial, then the wordmark settles in. */
+#intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 43%,#10313e 0,#0a1825 37%,#080f18 72%);touch-action:none;
+ animation:reveal .30s 1.28s ease-in both}
+#intro:before{content:"";position:absolute;inset:0;background:radial-gradient(#89edff28 .8px,transparent 1px) center/20px 20px;mask-image:radial-gradient(ellipse,#000,transparent 70%)}
+#intro .lockup{text-align:center;position:relative;display:grid;justify-items:center;gap:clamp(9px,4vh,21px)}
+#intro .dial{position:relative;width:clamp(80px,32vmin,152px);aspect-ratio:1;display:grid;place-items:center}
+.dial:before,.dial:after{content:"";position:absolute;inset:4%;border-radius:50%;border:1px solid #62efd142;animation:pulseRing .93s .32s cubic-bezier(.15,.72,.32,1) both}
+.dial:after{animation-delay:.45s}
+#intro svg{width:100%;height:100%;overflow:visible}
+#intro .ticks{transform-origin:center;animation:turn 1.45s cubic-bezier(.12,.68,.28,1) both}
+#intro .arc{stroke-dasharray:112 214;transform-origin:center;animation:sweep 1.22s cubic-bezier(.25,.74,.32,1) both}
+#intro .mark{filter:drop-shadow(0 2px 9px #55ffcb55)}
+#intro .mark path{animation:meet .63s cubic-bezier(.2,.9,.19,1.16) both}
+#intro .mark path+path{animation-name:join;animation-delay:.055s}
+#intro strong{font-size:clamp(24px,8vmin,40px);letter-spacing:-.05em;font-weight:840;line-height:1.12;color:#eef7ff;animation:nameIn .55s .38s both}
+#intro strong em{font-style:normal;color:#5af2ca}
+@keyframes meet{from{opacity:0;transform:translate(-18px,8px)}to{opacity:1;transform:none}}
+@keyframes join{from{opacity:0;transform:translate(18px,-8px)}to{opacity:1;transform:none}}
+@keyframes turn{from{opacity:0;transform:rotate(-115deg) scale(.65)}to{opacity:.9;transform:rotate(24deg)}}
+@keyframes sweep{from{opacity:0;transform:rotate(-220deg);stroke-dashoffset:105}to{opacity:1;transform:rotate(-90deg);stroke-dashoffset:0}}
+@keyframes pulseRing{from{opacity:1;transform:scale(.55)}to{opacity:0;transform:scale(1.75)}}
+@keyframes nameIn{from{opacity:0;transform:translateY(10px);letter-spacing:.05em}to{opacity:1;transform:none;letter-spacing:-.05em}}
+@keyframes reveal{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#intro{display:none}#intro *{animation:none!important}#playBar,#scrim,#beacon i{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="pad">
-<header id="playBar">
-<div class="brand"></div><div id="status" role="status">Connecting</div>
-<div class="tools">
-<button id="profile" title="Switch or manage layouts"></button>
-<button id="edit" title="Edit layout" aria-label="Edit layout" data-icon="edit"><span class="optional">Edit</span></button>
-<button id="tune" class="icon" aria-label="Settings" data-icon="settings"></button>
-<button id="pause" class="icon" aria-label="Pause controller" data-icon="pause"></button>
-<button id="full" class="icon" aria-label="Fullscreen" data-icon="full"></button>
+<div id="intro" aria-hidden="true">
+ <div class="lockup">
+  <div class="dial">
+   <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+    <defs><linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d3fff5"/><stop offset=".55" stop-color="#5af2ca"/><stop offset="1" stop-color="#36b7ff"/></linearGradient></defs>
+    <circle class="ticks" cx="60" cy="60" r="56" stroke="#66b8dd" stroke-width="3" stroke-dasharray=".95 6.38"/>
+    <circle cx="60" cy="60" r="49" stroke="#23515f"/>
+    <circle class="arc" cx="60" cy="60" r="49" stroke="url(#mint)" stroke-width="2.4" stroke-linecap="round"/>
+    <g class="mark" fill="url(#mint)" transform="translate(24 24) scale(3)">
+     <path d="M1 6 6 2h17l-3 5h-6L7 22H2L9 7H1z"/>
+     <path d="M16 9h5l-6 13H9z"/>
+    </g>
+   </svg>
+  </div>
+  <strong>Thumb<em>Deck</em></strong>
+ </div>
 </div>
-</header>
+<div id="pad">
+<div id="edge">
+ <button id="beacon" aria-label="Open toolbar" aria-controls="playBar" aria-expanded="false" title="Swipe left or tap for tools"><span><i></i></span></button>
+ <span id="focusNote" hidden></span>
+</div>
+<div id="scrim" aria-hidden="true"></div>
+<aside id="playBar" aria-label="Controller tools" aria-hidden="true" inert>
+ <div class="row"><div class="brand"></div><button id="closeTools" class="icon" aria-label="Close toolbar" data-icon="left"></button></div>
+ <div id="status" role="status">Disconnected</div>
+ <button id="profile" title="Switch or manage layouts"></button>
+ <div class="tools">
+  <button id="edit" aria-label="Edit layout" data-icon="edit">Edit</button>
+  <button id="tune" aria-label="Settings" data-icon="settings">Settings</button>
+  <button id="pause" aria-label="Pause controller" data-icon="pause">Pause</button>
+  <button id="full" aria-label="Fullscreen" data-icon="full">Fullscreen</button>
+ </div>
+ <p class="railHint" data-icon="left">Swipe left to hide</p>
+</aside>
 <header id="editBar" hidden>
 <div class="brand"></div><span id="editHint">Drag to move · Tap to edit</span>
 <div class="tools"><button id="add" data-icon="add">Add</button><button id="list" data-icon="list" aria-label="All controls"></button><button id="cancel">Cancel</button><button id="done" class="primary">Save</button></div>
@@ -205,6 +284,7 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const icons={
+ left:'<path d="M14 6l-6 6 6 6"/>',
  logo:'<path fill="currentColor" stroke="none" d="M1 6 6 2h17l-3 5h-6L7 22H2L9 7H1zm15 3h5l-6 13H9z"/>',
  edit:'<path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 5l3 3M9 15l1-4 9-9 3 3-9 9z"/>',
  add:'<path d="M12 4v16M4 12h16"/>',
@@ -440,7 +520,7 @@ function label(b){return b.type==='stick'?'Joystick':b.type==='hot'?'Hotbar':b.l
 function draw(){
  const p=controls();
  $('#profile').innerHTML=svg('layers')+'<span>'+esc(current.name)+'</span>'+svg('down');
- $('#playBar').hidden=editing;$('#editBar').hidden=!editing;
+ $('#edge').hidden=editing;$('#editBar').hidden=!editing;
  $('#pad').classList.toggle('editing',editing);
  surface.replaceChildren();
  if(!editing&&p.hints&&!hiddenControls){
@@ -496,14 +576,80 @@ if(android){
    $('#pin').focus();
  };
  $('#preview').onclick=()=>{
-   unpair();preview=true;live=true;$('#pair').hidden=true;setStatus('Preview',true);draw();
+   unpair();preview=true;live=true;$('#pair').hidden=true;setStatus('Preview');draw();toolTip();
  };
 }
 // One tab retains the pairing key while reloading or reconnecting.
 let sid=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 try{sid=sessionStorage.getItem('thumbdeck-session')||sid;sessionStorage.setItem('thumbdeck-session',sid)}catch{}
 let ws=null,paired=false,live=false,epoch=-1,lastAck=0,retryTimer,timeoutTimer,readyOnce=false;
-function setStatus(s,good=false){$('#status').textContent=s;$('#status').classList.toggle('good',good)}
+let toolsOpen=false,toolGesture=null;
+const toolBar=$('#playBar'),edge=$('#edge'),beacon=$('#beacon'),scrim=$('#scrim');
+function setTools(open){
+ if(open&&(editing||!$('#pair').hidden||!$('#overlay').hidden||!$('#typing').hidden))return;
+ toolGesture=null;
+ if(toolsOpen===open)return;
+ toolsOpen=open;
+ if(open){clearAll();$('#snack').hidden=true}
+ $('#pad').classList.toggle('toolsOpen',open);
+ toolBar.inert=!open;
+ toolBar.setAttribute('aria-hidden',String(!open));
+ beacon.setAttribute('aria-expanded',String(open));
+}
+function toolTip(){
+ try{
+   if(localStorage.getItem('thumbdeck-tools-seen'))return;
+   localStorage.setItem('thumbdeck-tools-seen','1');
+ }catch{}
+ toast('Swipe left across the top or tap the dot for tools');
+}
+// Capture only touches that START in the navigation strip or the open drawer.
+// A swipe that started on a key or the camera never enters this handler.
+function startToolGesture(e){
+ if(toolGesture||(e.pointerType==='mouse'&&e.button!==0))return;
+ const capture=e.target.closest('button')||e.currentTarget;
+ capture.setPointerCapture(e.pointerId);
+ toolGesture={id:e.pointerId,x:e.clientX,y:e.clientY,open:toolsOpen};
+}
+function finishToolGesture(e){
+ const p=toolGesture;
+ if(!p||p.id!==e.pointerId)return;
+ toolGesture=null;
+ if(e.type!=='pointerup')return;
+ const dx=p.x-e.clientX,dy=Math.abs(p.y-e.clientY);
+ if(dx>=28&&dx>dy*1.25){
+   setTools(!p.open);
+   // Do not run a button's tap action at the end of a drawer swipe.
+   if(p.open)toolBar.inert=true;
+ }
+}
+for(const el of [toolBar,edge,scrim]){
+ el.onpointerdown=startToolGesture;
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=finishToolGesture;
+}
+beacon.onclick=()=>setTools(true);
+$('#closeTools').onclick=scrim.onclick=()=>setTools(false);
+document.addEventListener('keydown',e=>{if(toolsOpen&&e.key==='Escape')setTools(false)});
+function setStatus(s){
+ const connected=paired&&!preview;
+ if($('#status').textContent!==s)$('#status').textContent=s;
+ $('#pad').classList.toggle('paired',connected);
+ const state=connected?'Connected':'Disconnected';
+ if(beacon.dataset.state!==state){
+   beacon.dataset.state=state;
+   beacon.setAttribute('aria-label','Open toolbar, '+state.toLowerCase());
+   beacon.title=state+' · Swipe left or tap for tools';
+ }
+ const note=$('#focusNote');
+ const show=s==='Focus Minecraft'||s==='Reconnecting';
+ if(show&&note.textContent!==s)note.textContent=s;
+ note.hidden=!show;
+}
+const intro=$('#intro');
+intro.onclick=()=>intro.hidden=true;
+intro.onanimationend=e=>{if(e.target===intro)intro.hidden=true};
+setTimeout(()=>intro.hidden=true,2000);
+setStatus('Disconnected');
 const touches=new Map(),toggles=new Set();
 let mx=0,my=0,raf=0,editDrag=null;
 let hiddenControls=false,drawerOpen=false,precision=false;
@@ -542,6 +688,7 @@ function openKeyboard(){
 }
 
 function clearAll(){
+ toolGesture=null;
   $('#typing').hidden=true;touches.clear();toggles.clear();mx=my=0;editDrag=null;
   $$('.held').forEach(e=>e.classList.remove('held'));
   $$('.knob').forEach(e=>e.style.transform='');
@@ -551,7 +698,7 @@ function unpair(){
  clearTimeout(retryTimer);clearTimeout(timeoutTimer);
  clearAll();
  if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close();ws=null}
- paired=live=preview=readyOnce=false;epoch=-1;
+ paired=live=preview=readyOnce=false;epoch=-1;setTools(false);setStatus('Disconnected');
  try{sessionStorage.removeItem('thumbdeck-was-paired')}catch{}
  $('#pair').hidden=false;$('#pin').value='';$('#connect').disabled=false;$('#message').textContent='';
 }
@@ -573,7 +720,7 @@ function connect(pin){
    if(sock!==ws)return;
    const data=JSON.parse(event.data);
    if(data.error){
-      rejected=true;readyOnce=false;
+      rejected=true;readyOnce=paired=live=false;setTools(false);setStatus('Disconnected');clearAll();
       $('#message').textContent=({pair:'',taken:'Already paired. Restart the laptop helper to change tabs.',wrong:'Incorrect code. Check the laptop terminal.',slow:'Too many tries. Wait 30 seconds.'})[data.error];
       $('#pin').value='';$('#pair').hidden=false;$('#connect').disabled=false;return;
    }
@@ -581,14 +728,14 @@ function connect(pin){
    lastAck=performance.now();
    if(android&&!paired)try{localStorage.setItem('last-host',destination.replace(/:8765$/,''))}catch{}
    paired=true;readyOnce=true;try{sessionStorage.setItem('thumbdeck-was-paired','1')}catch{}
-   if(!$('#pair').hidden){$('#computer').blur();$('#pin').blur();$('#pin').value='';$('#pair').hidden=true;draw()}
+   if(!$('#pair').hidden){$('#computer').blur();$('#pin').blur();$('#pin').value='';$('#pair').hidden=true;draw();toolTip()}
    live=data.state!=='wait';
    if(data.epoch!==epoch){epoch=data.epoch;clearAll()}
-   setStatus(data.state==='demo'?'Demo':live?'Live':'Focus Minecraft',live);
+   setStatus(data.state==='demo'?'Demo':live?'Live':'Focus Minecraft');
  };
  sock.onclose=()=>{
    if(ws!==sock)return;
-   clearTimeout(timeoutTimer);live=false;paired=false;epoch=-1;clearAll();
+   clearTimeout(timeoutTimer);live=false;paired=false;epoch=-1;setStatus('Disconnected');clearAll();
    $('#connect').disabled=false;
    if(readyOnce&&!rejected){
      setStatus('Reconnecting');retryTimer=setTimeout(()=>connect(''),1300);
@@ -603,7 +750,7 @@ function emit(){
  if(!ws||ws.readyState!==1||!paired)return;
  if(ws.bufferedAmount>4096){mx=my=0;ws.close();return}
  const held=new Set();
- if(live&&!editing&&$('#overlay').hidden&&!document.hidden){
+ if(live&&!editing&&!toolsOpen&&$('#overlay').hidden&&!document.hidden){
    toggles.forEach(i=>boundKeys(current.buttons[i]).forEach(k=>held.add(k)));
    for(const p of touches.values())for(const k of p.keys)held.add(k);
  }
@@ -658,6 +805,7 @@ function swipeTo(p,target){
  emit();
 }
 function pointerDown(e){
+ if(toolsOpen)return;
  if(e.pointerType==='mouse'&&e.button!==0)return;
  e.preventDefault();
  const el=e.target.closest('.key'),i=el?Number(el.dataset.i):-1,b=controls().buttons[i];
@@ -733,6 +881,7 @@ window.addEventListener('pagehide',clearAll);
 document.addEventListener('visibilitychange',()=>{clearAll();if(!document.hidden&&readyOnce&&(!ws||ws.readyState>1))connect('')});
 window.addEventListener('resize',()=>{clearAll();draw()});
 async function fullscreen(){
+ setTools(false);
  try{
  if(document.fullscreenElement){await document.exitFullscreen();return}
  await document.documentElement.requestFullscreen();
@@ -742,6 +891,7 @@ async function fullscreen(){
 $('#turnFull').onclick=$('#full').onclick=fullscreen;
 function hide(){document.activeElement?.blur();$('#overlay').hidden=true;$('#panel').replaceChildren();clearAll()}
 function modal(title,body,close=hide){
+ setTools(false);
  clearAll();
  $('#overlay').hidden=false;
  $('#panel').innerHTML='<div class="row"><h2>'+esc(title)+'</h2><button id="exit" class="icon" aria-label="Close">'+svg('close')+'</button></div>'+body;
@@ -795,9 +945,11 @@ function addProfile(p){
 }
 function layouts(){
  const profiles=db.layouts.map((p,i)=>'<option value="'+i+'" '+(i===db.index?'selected':'')+'>'+esc(p.name)+'</option>').join('');
- modal('Layouts','<div class="shortcuts"><button id="quickPad" class="primary">Mojo pad</button><button id="quickVanilla">Vanilla</button></div><div class="fields"><label>Active layout<select id="which">'+profiles+'</select></label>'+field('layoutName','Rename',current.name,24)+'</div>'+
+ modal('Layouts','<div class="shortcuts"><button id="quickPad" class="primary">Mojo pad</button><button id="quickVanilla">Vanilla</button></div>'+
+ '<div class="actions transfer"><button id="import">Import JSON</button><button id="export">Export JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>'+
+ '<div class="fields"><label>Active layout<select id="which">'+profiles+'</select></label>'+field('layoutName','Rename',current.name,24)+'</div>'+
  '<div class="actions"><button id="copy">Duplicate</button><button id="new">New</button><button id="del" class="negative">Delete</button><button class="primary" id="rename">Save</button></div>'+
- '<h3>ThumbDeck or Mojo v3 button layouts</h3><div class="actions"><button id="export">Export JSON</button><button id="import">Import JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>');
+ '<p>Import ThumbDeck or Mojo v3 button layouts. Exports use ThumbDeck JSON.</p>');
  const quick=make=>{
    const pad=make(),i=db.layouts.findIndex(p=>p.name===pad.name);
    if(i<0)addProfile(pad);else selectLayout(i);
@@ -837,7 +989,7 @@ function layouts(){
  };
 }
 $('#profile').onclick=layouts;
-function startEdit(){resetLayers();clearAll();draft=clone(current);editing=true;draw()}
+function startEdit(){setTools(false);resetLayers();clearAll();draft=clone(current);editing=true;draw()}
 $('#edit').onclick=startEdit;
 $('#cancel').onclick=()=>{clearAll();editing=false;draft=null;draw()};
 $('#done').onclick=()=>{

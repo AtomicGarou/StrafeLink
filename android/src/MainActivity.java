@@ -10,8 +10,6 @@ import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.Toast;
 import android.widget.FrameLayout;
-import android.widget.TextView;
-import android.view.Gravity;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 
@@ -35,11 +33,7 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // Let Android draw and focus an inexpensive first frame before cold WebView startup.
         final FrameLayout root = new FrameLayout(this);
-        final TextView loading = new TextView(this);
-        loading.setGravity(Gravity.CENTER);
-        loading.setText("ThumbDeck");
-        loading.setTextSize(24);
-        loading.setTextColor(Color.rgb(90, 242, 202));
+        final View loading = new View(this);
         loading.setBackgroundColor(Color.rgb(10, 16, 25));
         root.addView(loading);
         setContentView(root);
@@ -55,7 +49,7 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void openController(final FrameLayout root, final TextView loading) {
+    private void openController(final FrameLayout root, final View loading) {
         try (InputStream in = getAssets().open("controller.html");
                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buf = new byte[8192];

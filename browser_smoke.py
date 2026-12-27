@@ -22,6 +22,7 @@ def test_controller(browser, address, pin):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('websocket', lambda ws: ws.on('framesent', record))
     page.goto('http://' + address + '/')
+    page.wait_for_selector('#intro', state='hidden')
     page.fill('#pin', pin)
     page.tap('#connect')
     page.wait_for_selector('#pair', state='hidden')
@@ -54,6 +55,30 @@ def test_controller(browser, address, pin):
     keys()
     print('PASS Multi-touch in Chrome, joystick held while sliding between actions')
 
+    def tools():
+        page.tap('#beacon')
+        page.wait_for_selector('#playBar')
+        page.wait_for_timeout(280)
+
+    assert page.locator('#beacon').get_attribute('data-state') == 'Connected'
+    assert page.locator('#surface').bounding_box()['height'] >= 370
+    # A camera stroke travels left, even through the dot, without opening tools.
+    touch('Start', dict(x=429, y=170, id=1))
+    touch('Move', dict(x=380, y=10, id=1))
+    touch('End')
+    assert not page.locator('#playBar').is_visible()
+    touch('Start', dict(x=645, y=9, id=1))
+    touch('Move', dict(x=428, y=10, id=1))
+    touch('End')
+    page.wait_for_selector('#playBar')
+    page.wait_for_timeout(300)
+    touch('Start', dict(x=214, y=95, id=1))
+    touch('Move', dict(x=70, y=93, id=1))
+    touch('End')
+    page.wait_for_selector('#playBar', state='hidden')
+    assert not page.locator('#overlay').is_visible()
+    print('PASS Top swipe, left drawer, full play area and camera isolation')
+    tools()
     page.tap('#edit')
     page.tap('[aria-label="Jump"]')
     page.select_option('#behavior', 'swipe')
@@ -62,6 +87,7 @@ def test_controller(browser, address, pin):
     page.tap('#done')
     assert page.locator('.swipeable').count() == 3
     page.reload()
+    page.wait_for_selector('#intro', state='hidden')
     page.wait_for_selector('#pair', state='hidden')
     assert page.locator('.swipeable').count() == 3
     touch('Start', at('Sprint', 1))
@@ -73,6 +99,7 @@ def test_controller(browser, address, pin):
     assert not errors, errors
     print('PASS Editor, saved swipe mode, reconnect and key release')
 
+    tools()
     page.tap('#profile')
     page.tap('#quickPad')
     page.wait_for_selector('.panel')
@@ -88,6 +115,7 @@ def test_controller(browser, address, pin):
     assert page.locator('[aria-label="Debug"]').is_visible()
     page.tap('[aria-label="Keys"]')
     page.tap('#closeKeys')
+    tools()
     page.tap('#profile')
     sample = b'{"version":3,"mControlDataList":[{"name":"Pair","width":80,"height":62,"x":50,"y":80,"keycodes":[87,65,0,0]}]}'
     page.set_input_files('#file', {'name': 'Test.json', 'mimeType': 'application/json', 'buffer': sample})
