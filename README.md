@@ -8,6 +8,23 @@ The helper turns touch controls into keyboard and mouse input on the PC. No Mine
 
 ![Vanilla layout on an Android phone with a joystick, nine hotbar slots and editable action buttons](docs/vanilla.png)
 
+## Try the Mojo pad
+
+On Android, tap **Try layout → Vanilla → Mojo pad**. The name at the top always opens the layout picker. You can try the controls and edit your layout before connecting to a computer.
+
+![ThumbDeck Mojo pad with a rectangular eight-way D-pad, primary and secondary mouse buttons and two rows of numbers](docs/mojo-pad.png)
+
+- Slide your left thumb around the D-pad. The top-left corner holds W and A together. Slide to the top-right for W and D. Tap the center square to toggle sneak.
+- Hold **PRI** to attack or mine and **SEC** to use or place. Drag on either to aim, or swipe in the open space. Slide across the numbered keys to switch slots.
+- Tap **More** for extra actions, **Keys** for the touch keyboard, **GUI** to hide or show controls and **Mouse** for slower, more precise aiming. These view changes release held inputs.
+- Tap **Edit** and drag any button. Tap it to set width, height, appearance and press mode. Under **Extra keys and touch options**, choose up to four simultaneous bindings in total, enable aiming during a hold, or put the button inside the drawer. Tap **Apply → Save**.
+
+### Bring your own layout
+
+Tap the current layout name, choose **Import JSON**, then select a ThumbDeck profile or a **Mojo v3 button layout**. The app reads it locally and adds a new profile. Exported files use ThumbDeck's format. You can switch back to your previous profile at any time.
+
+Mojo import supports up to 45 buttons in a file of up to 256 KiB. It maps supported keyboard and mouse bindings, toggle and swipe modes, labels and opacity. Buttons may move to fit the phone without overlap. The launcher mouse switch becomes a precision toggle. Launcher-only actions, unsupported key codes, nested drawers and joystick definitions cannot be imported. Add ThumbDeck's own drawer or joystick in **Edit → Add**.
+
 ## 1. Start the PC helper
 
 Extract the ZIP. Use Python 3.9 or later. Keep the terminal open while playing.
@@ -41,9 +58,9 @@ Replace the sample IP with your PC's address. Direct USB uses `adb reverse` and 
 
 **Browser alternative.** Open the full browser URL printed by the PC helper in a recent phone browser. Enter the code and keep the tab open. Browser layouts are saved separately for each address and port. You can move them into the APK with **Export JSON** and **Import JSON**.
 
-**Preview updates.** Each automated APK build has a temporary signing key. Export custom layouts before upgrading. Android may require uninstalling a previous preview first, which clears app storage. Use the matching PC helper from this version.
+**Preview updates.** Each automated APK build has a temporary signing key. Export each custom layout to Downloads before removing the old preview. To move from the 1.3 preview to 1.4, uninstall 1.3, install 1.4, then import your saved files. Uninstalling clears app storage. Use the matching 1.4 PC helper for the new keys.
 
-## First layout
+## Vanilla layout
 
 | Control | Default input |
 | --- | --- |
@@ -69,7 +86,7 @@ A swipe starts only on a swipeable button. Starting in empty space still turns t
 - Tap **Edit**, then drag any control. Tap a button to change its label, key, symbol, shape, size, color, opacity and press mode. Tap **Apply**, then **Save**. Cancel discards draft edits.
 - Use **Add** to create more buttons, joysticks or hotbars. The list icon reaches controls that overlap. Tap any control in the editor to remove it. Each layout supports up to 45 controls.
 - Edit a joystick to remap each direction. Edit the hotbar to change each slot. Bindings use a fixed list of game keys and mouse buttons. There are no command strings or macros.
-- Tap **Vanilla** at the top to manage layouts, duplicate a profile or create a new Vanilla or blank layout. Keep up to 25 profiles. Use the sliders icon for look sensitivity, invert Y, dead zone, vibration, swipe hint and tap-to-click.
+- Tap the layout name at the top to manage layouts, duplicate a profile or create a new Vanilla, Mojo pad or blank layout. Keep up to 25 profiles. Use the sliders icon for look sensitivity, invert Y, dead zone, vibration, swipe hint and tap-to-click.
 - Use **Export JSON** to back up a profile. **Import JSON** adds a copy. The APK keeps its layouts on your phone even when the PC address changes. Export before clearing app data.
 
 ## Connection and input safety
@@ -82,7 +99,7 @@ The helper checks the focused game window before accepting input and sends relea
 
 ## Troubleshooting
 
-- **Connection fails.** Use the printed address on your phone. The Android app needs the 1.2 helper or newer. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
+- **Connection fails.** Use the printed address on your phone. Use the matching 1.4 PC helper. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
 - **Focus Minecraft stays on screen**. Run with `--pick` while the game is already open. Switch to its window within six seconds. This selects a Java window by ID, which helps with custom modpack titles. Restart the helper if the selected window is recreated.
 - **Camera won't turn**. Check that input is live and Minecraft has captured the cursor. Try switching Raw Input off in Minecraft's mouse settings if available. Increase sensitivity on the phone if needed.
 - **Layout preview**. The `--demo` option pairs normally but sends no desktop input. The phone displays Demo.
@@ -108,14 +125,14 @@ node test_controls.cjs
 
 Use `python3` on Linux if needed. The Python tests exercise the local server, Windows input structures, key mappings, focus checks and shutdown. Platform-specific tests load real system APIs only on the corresponding desktop. Automated tests send no input to other applications. The JavaScript tests run the shipped client logic with simulated touches and a lightweight fake DOM under Node 22+. They check movement and aiming together, hotbar selection, layout edits, saving and layout geometry. They do not replace a test on a real touchscreen with Minecraft running.
 
-The optional browser test uses Python Playwright and Chrome. Run `python3 browser_smoke.py` to check simultaneous joystick and swipe gestures, saved edits and reconnection against a local demo helper. The Android emulator test also checks the order of key presses and releases during a swipe across Sprint and Sneak.
+The optional browser test uses Python Playwright and Chrome. Run `python3 browser_smoke.py` to check simultaneous joystick and swipe gestures, saved edits, reconnection, D-pad diagonals while holding PRI, the drawer, keyboard and layout import against a local demo helper. The Android emulator test also checks the order of key presses and releases during a swipe across Sprint and Sneak.
 
 ### Verify the Android preview
 
-[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/51955754314) for the version 1.3 APK in this repository. The SHA-256 checksum of the APK is
+[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/51987549576) for the version 1.4 APK in this repository. The SHA-256 checksum of the APK is
 
 ~~~text
-c5e65011cd7b61919cc3a741481a1937f404945e0bcbf6eb19e78f49bc32eb99
+1762a5f659847367e3afbe19bb05eac21a0377cd5da28958c58af2161bba9a3c
 ~~~
 
 ### Build the app
