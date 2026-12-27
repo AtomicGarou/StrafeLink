@@ -2,7 +2,9 @@
 
 Use an Android phone as a customizable controller for **Minecraft Java on Windows or Linux**. Watch the game on your PC while you move, look, jump and use items from your phone. The default **Vanilla** layout works with standard Minecraft key bindings. You can add controls for any modpack later.
 
-[Install the Android preview](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck.apk) · [Download the PC helper and source](https://github.com/AtomicGarou/ThumbDeck/archive/refs/heads/main.zip)
+[Download ThumbDeck 1.5 ZIP](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck-1.5.zip) · [Install the Android preview](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck.apk) · [Download the PC helper and source](https://github.com/AtomicGarou/ThumbDeck/archive/refs/heads/main.zip)
+
+For a quick test, extract the 1.5 ZIP and open **START-HERE.txt**. It includes the signed APK, Windows launcher and Python helper for both desktops.
 
 The helper turns touch controls into keyboard and mouse input on the PC. No Minecraft mod, streaming, cloud account or pip packages are needed. You can also use your phone browser.
 
