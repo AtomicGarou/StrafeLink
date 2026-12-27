@@ -203,7 +203,7 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
  animation:tdExit .30s 1.56s ease-in both}
 #intro svg{width:min(149vw,153vh,1030px);height:auto;overflow:visible}
 #intro .stage{transform-origin:360px 141px;animation:tdLift 1.86s ease-in-out both}
-#intro .rail{stroke-dasharray:440;animation:tdWire .60s .12s cubic-bezier(.22,.6,.28,1) both}
+#intro .rail{stroke-dasharray:520;animation:tdWire .60s .12s cubic-bezier(.22,.6,.28,1) both}
 #intro .shell{animation:tdPower .32s .31s ease-out both}
 #intro .controls{transform-box:fill-box;transform-origin:center;animation:tdPress .37s .42s cubic-bezier(.22,.85,.3,1.45) both}
 #intro .controls.right{animation-delay:.5s}
@@ -215,7 +215,7 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 #intro .shine{animation:tdGlint .78s .70s cubic-bezier(.33,.1,.28,1) both}
 #intro .title{animation:tdTitle .46s .55s cubic-bezier(.16,.78,.21,1) both}
 @keyframes tdStrike{from{opacity:0;transform:translateX(-300px)}42%{opacity:1}70%{opacity:1;transform:none}to{opacity:0;transform:translateX(42px)}}
-@keyframes tdWire{from{stroke-dashoffset:440;opacity:.1}58%{opacity:1}to{stroke-dashoffset:0;opacity:.93}}
+@keyframes tdWire{from{stroke-dashoffset:520;opacity:.1}58%{opacity:1}to{stroke-dashoffset:0;opacity:.93}}
 @keyframes tdPower{from{opacity:0}to{opacity:1}}
 @keyframes tdPress{from{opacity:0;transform:scale(.36)}to{opacity:1;transform:scale(1)}}
 @keyframes tdBlade{from{opacity:0;transform:translate(-78px,36px)}to{opacity:1;transform:none}}
