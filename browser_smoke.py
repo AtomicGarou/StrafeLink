@@ -8,6 +8,46 @@ import sys
 from playwright.sync_api import sync_playwright
 
 
+def test_intro(browser, address):
+    page = browser.new_page(viewport={'width': 568, 'height': 320},
+                            is_mobile=True, has_touch=True)
+    # Pause a real presentation frame to check the controller and wordmark
+    # without relying on the runner's frame rate.
+    page.add_init_script("""document.addEventListener('DOMContentLoaded', () => {
+        for (const a of document.getAnimations()) {
+            if (a.animationName?.startsWith('td')) {
+                a.pause();
+                a.currentTime = 1200;
+            }
+        }
+    })""")
+    page.goto('http://' + address + '/')
+    assert page.locator('#intro').is_visible()
+    for width, height in ((568, 320), (915, 412), (390, 844)):
+        page.set_viewport_size({'width': width, 'height': height})
+        assert page.evaluate("""() => {
+            const stage = document.querySelector('#intro .stage');
+            return stage.getAnimations({subtree:true}).length > 5 &&
+                ['.title', '.shell use'].every(selector => {
+                    const r = stage.querySelector(selector).getBoundingClientRect();
+                    return r.left > 0 && r.right < innerWidth && r.top > 0 &&
+                        r.bottom < innerHeight && r.width > innerWidth * .2 &&
+                        Math.abs(r.left + r.right - innerWidth) < 8;
+                });
+        }"""), (width, height)
+    page.set_viewport_size({'width': 840, 'height': 390})
+    page.touchscreen.tap(420, 195)
+    assert page.locator('#intro').is_hidden()
+    assert page.locator('#pair').is_visible()
+    assert page.evaluate("document.activeElement.tagName !== 'INPUT'")
+    page.emulate_media(reduced_motion='reduce')
+    page.reload()
+    assert page.locator('#intro').is_hidden()
+    assert page.evaluate("!document.getAnimations().some(a => a.animationName?.startsWith('td'))")
+    page.close()
+    print('PASS Intro fits portrait and landscape, skips on tap and honors reduced motion')
+
+
 def test_controller(browser, address, pin):
     page = browser.new_page(viewport={'width': 840, 'height': 390},
                             is_mobile=True, has_touch=True)
@@ -152,6 +192,7 @@ def main():
             stdout=subprocess.PIPE, text=True)
         try:
             pin = next(s.split()[-1] for s in helper.stdout if 'One-time code' in s)
+            test_intro(browser, '127.0.0.1:18463')
             test_controller(browser, '127.0.0.1:18463', pin)
         finally:
             browser.close()

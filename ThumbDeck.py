@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ThumbDeck 1.6 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
+"""ThumbDeck 1.7 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
 
 Windows: py -3 ThumbDeck.py       Linux: python3 ThumbDeck.py
 On the same trusted Wi-Fi or a USB tether, open the printed http:// address in Chrome on your phone. Enter the code once,
@@ -196,51 +196,116 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 #playBar .railHint{display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;margin:12px 0 0;color:#96adc3}
 .railHint svg{width:14px;height:14px}
 @media(max-height:305px){#playBar{padding:10px}#playBar .railHint{display:none}#status{margin:4px 2px 9px}#playBar .tools button{height:50px}}
-/* Two blades meet at the center of a dial, then the wordmark settles in. */
-#intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;
- background:radial-gradient(ellipse at 50% 43%,#10313e 0,#0a1825 37%,#080f18 72%);touch-action:none;
- animation:reveal .30s 1.28s ease-in both}
-#intro:before{content:"";position:absolute;inset:0;background:radial-gradient(#89edff28 .8px,transparent 1px) center/20px 20px;mask-image:radial-gradient(ellipse,#000,transparent 70%)}
-#intro .lockup{text-align:center;position:relative;display:grid;justify-items:center;gap:clamp(9px,4vh,21px)}
-#intro .dial{position:relative;width:clamp(80px,32vmin,152px);aspect-ratio:1;display:grid;place-items:center}
-.dial:before,.dial:after{content:"";position:absolute;inset:4%;border-radius:50%;border:1px solid #62efd142;animation:pulseRing .93s .32s cubic-bezier(.15,.72,.32,1) both}
-.dial:after{animation-delay:.45s}
-#intro svg{width:100%;height:100%;overflow:visible}
-#intro .ticks{transform-origin:center;animation:turn 1.45s cubic-bezier(.12,.68,.28,1) both}
-#intro .arc{stroke-dasharray:112 214;transform-origin:center;animation:sweep 1.22s cubic-bezier(.25,.74,.32,1) both}
-#intro .mark{filter:drop-shadow(0 2px 9px #55ffcb55)}
-#intro .mark path{animation:meet .63s cubic-bezier(.2,.9,.19,1.16) both}
-#intro .mark path+path{animation-name:join;animation-delay:.055s}
-#intro strong{font-size:clamp(24px,8vmin,40px);letter-spacing:-.05em;font-weight:840;line-height:1.12;color:#eef7ff;animation:nameIn .55s .38s both}
-#intro strong em{font-style:normal;color:#5af2ca}
-@keyframes meet{from{opacity:0;transform:translate(-18px,8px)}to{opacity:1;transform:none}}
-@keyframes join{from{opacity:0;transform:translate(18px,-8px)}to{opacity:1;transform:none}}
-@keyframes turn{from{opacity:0;transform:rotate(-115deg) scale(.65)}to{opacity:.9;transform:rotate(24deg)}}
-@keyframes sweep{from{opacity:0;transform:rotate(-220deg);stroke-dashoffset:105}to{opacity:1;transform:rotate(-90deg);stroke-dashoffset:0}}
-@keyframes pulseRing{from{opacity:1;transform:scale(.55)}to{opacity:0;transform:scale(1.75)}}
-@keyframes nameIn{from{opacity:0;transform:translateY(10px);letter-spacing:.05em}to{opacity:1;transform:none;letter-spacing:-.05em}}
-@keyframes reveal{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){#intro{display:none}#intro *{animation:none!important}#playBar,#scrim,#beacon i{transition:none!important}}
+/* One-shot startup. Touch input and animation end with the overlay. */
+#intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;grid-template:minmax(0,1fr) / minmax(0,1fr);overflow:hidden;
+ width:100%;height:100%;padding:0;border:0;border-radius:0;filter:none;touch-action:manipulation;
+ background:radial-gradient(ellipse at 50% 44%,#103444 0,#0b1b2b 33%,#080f1b 67%,#060b14);
+ animation:tdExit .30s 1.56s ease-in both}
+#intro svg{width:min(149vw,153vh,1030px);height:auto;overflow:visible}
+#intro .stage{transform-origin:360px 141px;animation:tdLift 1.86s ease-in-out both}
+#intro .rail{stroke-dasharray:440;animation:tdWire .60s .12s cubic-bezier(.22,.6,.28,1) both}
+#intro .shell{animation:tdPower .32s .31s ease-out both}
+#intro .controls{transform-box:fill-box;transform-origin:center;animation:tdPress .37s .42s cubic-bezier(.22,.85,.3,1.45) both}
+#intro .controls.right{animation-delay:.5s}
+#intro .wing{animation:tdStrike .57s .02s cubic-bezier(.55,.05,.25,1) both}
+#intro .blade{animation:tdBlade .37s .34s cubic-bezier(.23,.8,.27,1.18) both}
+#intro .blade.small{animation-delay:.41s;animation-name:tdBladeSmall}
+#intro .flare,#intro .burst{transform-origin:360px 132px;animation:tdFlare .69s .22s both}
+#intro .burst{animation:tdBurst .86s .37s cubic-bezier(.12,.58,.28,1) both}
+#intro .shine{animation:tdGlint .78s .70s cubic-bezier(.33,.1,.28,1) both}
+#intro .title{animation:tdTitle .46s .55s cubic-bezier(.16,.78,.21,1) both}
+@keyframes tdStrike{from{opacity:0;transform:translateX(-300px)}42%{opacity:1}70%{opacity:1;transform:none}to{opacity:0;transform:translateX(42px)}}
+@keyframes tdWire{from{stroke-dashoffset:440;opacity:.1}58%{opacity:1}to{stroke-dashoffset:0;opacity:.93}}
+@keyframes tdPower{from{opacity:0}to{opacity:1}}
+@keyframes tdPress{from{opacity:0;transform:scale(.36)}to{opacity:1;transform:scale(1)}}
+@keyframes tdBlade{from{opacity:0;transform:translate(-78px,36px)}to{opacity:1;transform:none}}
+@keyframes tdBladeSmall{from{opacity:0;transform:translate(78px,-36px)}to{opacity:1;transform:none}}
+@keyframes tdFlare{from{opacity:0;transform:scale(.12)}28%{opacity:.96}to{opacity:0;transform:scale(1.25)}}
+@keyframes tdBurst{from{transform:scale(.25);opacity:0}34%{opacity:1}to{transform:scale(1.23);opacity:0}}
+@keyframes tdGlint{from{transform:translateX(-230px)}to{transform:translateX(270px)}}
+@keyframes tdTitle{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes tdLift{from{transform:scale(.88)}37%{transform:scale(1.02)}58%,83%{transform:scale(1)}to{transform:scale(1.13)}}
+@keyframes tdExit{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#intro{display:none}#intro,#intro *{animation:none!important}#playBar,#scrim,#beacon i{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="intro" aria-hidden="true">
- <div class="lockup">
-  <div class="dial">
-   <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
-    <defs><linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d3fff5"/><stop offset=".55" stop-color="#5af2ca"/><stop offset="1" stop-color="#36b7ff"/></linearGradient></defs>
-    <circle class="ticks" cx="60" cy="60" r="56" stroke="#66b8dd" stroke-width="3" stroke-dasharray=".95 6.38"/>
-    <circle cx="60" cy="60" r="49" stroke="#23515f"/>
-    <circle class="arc" cx="60" cy="60" r="49" stroke="url(#mint)" stroke-width="2.4" stroke-linecap="round"/>
-    <g class="mark" fill="url(#mint)" transform="translate(24 24) scale(3)">
-     <path d="M1 6 6 2h17l-3 5h-6L7 22H2L9 7H1z"/>
-     <path d="M16 9h5l-6 13H9z"/>
-    </g>
-   </svg>
-  </div>
-  <strong>Thumb<em>Deck</em></strong>
- </div>
-</div>
+<button type="button" id="intro" aria-label="Skip intro">
+ <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" fill="none" aria-hidden="true">
+  <defs>
+   <linearGradient id="tdEdge">
+    <stop stop-color="#35edbe"/><stop offset=".35" stop-color="#adffeb"/><stop offset=".62" stop-color="#abf8ff"/><stop offset="1" stop-color="#a2f6fc"/>
+   </linearGradient>
+   <linearGradient id="tdBlue"><stop stop-color="#549fff"/><stop offset="1" stop-color="#a2f6fc"/></linearGradient>
+   <linearGradient id="tdGlass" x2=".2" y2="1">
+    <stop stop-color="#276379"/><stop offset=".17" stop-color="#163b51"/><stop offset=".62" stop-color="#0c1e31"/><stop offset="1" stop-color="#102b42"/>
+   </linearGradient>
+   <linearGradient id="tdMint" x2=".3" y2="1">
+    <stop stop-color="#edfffd"/><stop offset=".4" stop-color="#73ffdb"/><stop offset="1" stop-color="#21dcb8"/>
+   </linearGradient>
+   <linearGradient id="tdSweep">
+    <stop stop-color="#fff" stop-opacity="0"/><stop offset=".65" stop-color="#d4ffff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+   </linearGradient>
+   <radialGradient id="tdGlow">
+    <stop stop-color="#b2fffc"/><stop offset=".24" stop-color="#40fdda" stop-opacity=".56"/><stop offset="1" stop-color="#1495fd" stop-opacity="0"/>
+   </radialGradient>
+   <path id="tdShell" d="M360 76H304Q297 76 290 69L285 64Q279 58 270 58H241Q214 58 205 91L182 187C174 222 212 238 235 212L269 175Q275 169 286 169H434Q445 169 451 175L485 212C508 238 546 222 538 187L515 91Q506 58 479 58H450Q441 58 435 64L430 69Q423 76 416 76Z"/>
+   <clipPath id="tdClip"><use href="#tdShell"/></clipPath>
+   <path id="tdHalf" d="M360 76H304Q297 76 290 69L285 64Q279 58 270 58H241Q214 58 205 91L182 187C174 222 212 238 235 212L269 175Q275 169 286 169H360"/>
+   <g id="tdSparks" stroke-linecap="round">
+    <path d="M77 136h62m33-52 17 5m-83 109 34-10M238 25l14 13m-91 207 26-15M25 102l48 5m80 46 12-2" stroke-width="2"/>
+    <path d="M36 161l64-5m63-42 15 2M88 56l49 14m-7 146 30-10m45 72 12-11M278 7l6 11"/>
+    <path d="M146 53v1m44 16v1m-75 97v1m-41 59v1m129 13v1" stroke-width="4"/>
+   </g>
+   <g id="tdBeam">
+    <path d="M-30 132 348 128 361 132 348 136Z" fill="currentColor"/>
+    <path d="M129 132H355" stroke="#fff" stroke-width="2"/>
+    <path d="M73 120h191m-63 24h113M49 141h109" stroke="currentColor" stroke-width="1.5"/>
+    <ellipse cx="335" cy="132" rx="130" ry="25" fill="url(#tdGlow)"/>
+   </g>
+  </defs>
+  <g class="stage">
+   <ellipse class="shell" cx="360" cy="135" rx="302" ry="144" fill="url(#tdGlow)" fill-opacity=".24"/>
+   <g class="wing" color="#46ffc0"><use href="#tdBeam"/></g>
+   <g transform="translate(720 0) scale(-1 1)"><g class="wing" color="#6acaff"><use href="#tdBeam"/></g></g>
+   <g class="burst">
+    <use href="#tdSparks" stroke="#6dffdb"/><use href="#tdSparks" transform="translate(720 0) scale(-1 1)" stroke="#77c6ff"/>
+    <circle cx="360" cy="132" r="166" stroke="#66efff" stroke-opacity=".4"/>
+   </g>
+   <g class="shell">
+    <use href="#tdShell" y="7" fill="#06121f" stroke="#24455e" stroke-width="2"/>
+    <use href="#tdShell" fill="url(#tdGlass)"/>
+    <path d="M207 184l8-33m298 33-8-33M237 70h30m186 0h30" stroke="url(#tdEdge)" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+    <path d="M306 101h11m86 0h11" stroke="#7fb9d2" stroke-width="4" stroke-linecap="round"/>
+    <path d="M285 188h150" stroke="#72ebf3" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+    <path d="M315 195h90" stroke="#abf8ff" stroke-linecap="round" opacity=".25"/>
+   </g>
+   <g class="rail" stroke-linecap="round">
+    <g stroke-width="10" opacity=".14"><use href="#tdHalf" stroke="#49ffcc"/><use href="#tdHalf" transform="translate(720 0) scale(-1 1)" stroke="#63baff"/></g>
+    <g stroke-width="3.4" stroke="url(#tdEdge)"><use href="#tdHalf"/><use href="#tdHalf" transform="translate(720 0) scale(-1 1)" stroke="url(#tdBlue)"/></g>
+   </g>
+   <ellipse class="flare" cx="360" cy="132" rx="192" ry="90" fill="url(#tdGlow)"/>
+   <g class="controls">
+    <circle cx="257" cy="122" r="38" fill="#051627" stroke="#2b586e" stroke-width="2"/>
+    <path d="M251 95h12q3 0 3 3v15h15q3 0 3 3v12q0 3-3 3h-15v15q0 3-3 3h-12q-3 0-3-3v-15h-15q-3 0-3-3v-12q0-3 3-3h15V98q0-3 3-3Z" fill="url(#tdMint)"/>
+   </g>
+   <g class="controls right" stroke="#08192b" stroke-width="4">
+    <circle cx="463" cy="100" r="12" fill="#b5ecff"/><circle cx="485" cy="122" r="12" fill="#64abff"/>
+    <circle cx="441" cy="122" r="12" fill="#61d6ff"/><circle cx="463" cy="144" r="12" fill="#53f1ca"/>
+   </g>
+   <g transform="translate(324 86) scale(3)">
+    <path class="blade" d="M1 6 6 2h17l-3 5h-6L7 22H2L9 7H1Z" fill="url(#tdMint)"/>
+    <path class="blade small" d="M16 9h5l-6 13H9Z" fill="url(#tdEdge)"/>
+   </g>
+   <g clip-path="url(#tdClip)"><g class="shine">
+    <path d="M349 52h64l-78 180h-64Z" fill="url(#tdSweep)"/><path d="M417 52l-78 180" stroke="#c0ffff" stroke-opacity=".15" stroke-width="4"/>
+   </g></g>
+   <g class="title">
+    <text x="360" y="290" font-family="system-ui,sans-serif" font-weight="850" font-size="49" letter-spacing="-2.5" text-anchor="middle" fill="#f1f9ff">Thumb<tspan fill="#5af2ca">Deck</tspan></text>
+   </g>
+  </g>
+ </svg>
+</button>
 <div id="pad">
 <div id="edge">
  <button id="beacon" aria-label="Open toolbar" aria-controls="playBar" aria-expanded="false" title="Swipe left or tap for tools"><span><i></i></span></button>
@@ -648,7 +713,7 @@ function setStatus(s){
 const intro=$('#intro');
 intro.onclick=()=>intro.hidden=true;
 intro.onanimationend=e=>{if(e.target===intro)intro.hidden=true};
-setTimeout(()=>intro.hidden=true,2000);
+setTimeout(()=>intro.hidden=true,2300);
 setStatus('Disconnected');
 const touches=new Map(),toggles=new Set();
 let mx=0,my=0,editDrag=null;
