@@ -148,10 +148,10 @@ The optional browser test uses Python Playwright and Chrome. Run `python3 browse
 
 ### Verify the Android preview
 
-[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/52122272778) for the version 1.7 APK in this repository. The SHA-256 checksum of the APK is
+[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/52465389223) for the version 1.7 APK in this repository (including the touchpad latency fixes). The SHA-256 checksum of the APK is
 
 ~~~text
-09563874962ad670adfac823b696670e25413db6bfe466a0ec0b35cc51742f5f
+1b9814116db3c6cb1595c51ff95a25e72d5f6eb82febde68870751cb882350e7
 ~~~
 
 ### Build the app
