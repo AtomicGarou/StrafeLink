@@ -124,8 +124,8 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 #rotate{display:none;z-index:4;text-align:center}
 #rotate svg{height:50px;width:50px;color:var(--a);margin:5px auto 17px}
 #snack{position:fixed;left:50%;transform:translateX(-50%);max-width:85%;text-align:center;bottom:9px;z-index:11;background:#142534;border:1px solid #456478;border-radius:12px;padding:10px 16px;box-shadow:0 2px 14px #030710aa;pointer-events:none;font-weight:600;font-size:13px}
-@media(max-width:720px){.brand{font-size:14px}.tools{gap:2px}header button{padding:0 7px}#editHint{font-size:11px}#status{font-size:11px}.wide{display:none}}
-@media(max-width:610px){header .brand span,#editHint,.optional{display:none}header{padding:0 4px}.tools{gap:1px}header button{padding:0 5px}.icon{min-width:31px}}
+@media(max-width:720px){.brand{font-size:14px}.tools{gap:2px}header button{padding:0 7px}#editHint{font-size:11px}#status{font-size:11px}}
+@media(max-width:610px){header .brand span,#editHint{display:none}header{padding:0 4px}.tools{gap:1px}header button{padding:0 5px}.icon{min-width:31px}}
 @media(orientation:portrait){#rotate{display:grid}#pad{visibility:hidden}}
 @media(max-height:395px){.card{padding:13px 16px}#pair .card{width:min(450px,100%);padding:16px 22px}#pair .brand{margin-bottom:7px;font-size:17px}#pair h2{font-size:21px}#pair .brand svg{height:25px;width:25px}#pair p{margin:6px 0 10px;font-size:13px}#pair input,#pair button{height:40px}#pair p.note{margin-top:8px}.card .fields{margin:9px 0;gap:7px 12px}.card label input,.card label select,.card button{height:34px}.card label input[type=checkbox]{height:20px}}
 #pair.app .card{width:min(530px,97%);padding:clamp(12px,5vh,28px);max-height:calc(100dvh - 16px)}
@@ -717,7 +717,7 @@ setTimeout(()=>intro.hidden=true,2300);
 setStatus('Disconnected');
 const touches=new Map(),toggles=new Set();
 let mx=0,my=0,editDrag=null;
-let motionTimer=null,lastMotion=-Infinity;
+let motionTimer=null,lastMotion=-Infinity,lastSend=-Infinity;
 const motionInterval=7; // Leave room for button events under the 240 packet/s limit.
 let hiddenControls=false,drawerOpen=false,precision=false;
 function resetLayers(){
@@ -822,7 +822,7 @@ function emit(){
  // A button or release packet also flushes any pending mouse deltas.
  cancelMotion();
  if(!ws||ws.readyState!==1||!paired)return;
- if(ws.bufferedAmount>4096){mx=my=0;ws.close();return}
+ if(ws.bufferedAmount>8192){mx=my=0;ws.close();return}
  const held=new Set();
  if(live&&!editing&&!toolsOpen&&$('#overlay').hidden&&!document.hidden){
    toggles.forEach(i=>boundKeys(current.buttons[i]).forEach(k=>held.add(k)));
@@ -830,9 +830,12 @@ function emit(){
  }
  const x=live?clamp(Math.trunc(mx),-512,512):0;
  const y=live?clamp(Math.trunc(my),-512,512):0;
- mx-=Math.trunc(mx);my-=Math.trunc(my);
- if(x||y)lastMotion=performance.now();
+ if(live){mx-=x;my-=y}else{mx=my=0}
+ const now=performance.now();
+ if(x||y)lastMotion=now;
+ lastSend=now;
  ws.send(JSON.stringify({e:epoch,k:[...held].slice(0,14),x,y}));
+ if(live&&(Math.trunc(mx)||Math.trunc(my)))scheduleMotion();
 }
 // Send the first usable sample immediately, independent of rendering.
 // Combine only closely spaced samples. A timer flushes the last movement
@@ -841,18 +844,18 @@ function scheduleMotion(){
  if(!paired||!live||!ws||ws.readyState!==1)return;
  if(!Math.trunc(mx)&&!Math.trunc(my))return;
  const wait=motionInterval-(performance.now()-lastMotion);
- if(wait<=0&&ws.bufferedAmount<512){emit();return}
- if(ws.bufferedAmount>4096){emit();return}
+ if(wait<=0.5&&ws.bufferedAmount<2048){emit();return}
+ if(ws.bufferedAmount>8192){emit();return}
  if(motionTimer===null){
    motionTimer=setTimeout(()=>{
      motionTimer=null;
      if(Math.trunc(mx)||Math.trunc(my))scheduleMotion();
-   },ws.bufferedAmount>=512?motionInterval:Math.ceil(wait));
+   },ws.bufferedAmount>=2048?motionInterval:Math.max(1,Math.ceil(wait)));
  }
 }
 setInterval(()=>{
  if(paired&&performance.now()-lastAck>3600){ws.close();return}
- emit()
+ if(paired&&performance.now()-lastSend>=140)emit();
 },145);
 function tapFeedback(p){
  if(!current.vibe||p.type==='look'||p.type==='stick'||performance.now()-p.start>=220)return;
@@ -1553,7 +1556,12 @@ async def frame(reader):
             raise ValueError()
     mask = await reader.readexactly(4)
     raw = await reader.readexactly(size)
-    return a & 15, bytes(ch ^ mask[i % 4] for i, ch in enumerate(raw))
+    if size:
+        full_mask = (mask * ((size + 3) // 4))[:size]
+        data = (int.from_bytes(raw, 'big') ^ int.from_bytes(full_mask, 'big')).to_bytes(size, 'big')
+    else:
+        data = b''
+    return a & 15, data
 
 
 def send(writer, **data):
@@ -1571,7 +1579,7 @@ class Bridge:
         self.held = set()
         self.ready = False
         self.epoch = 0
-        self.last_input = self.last_update = 0
+        self.last_input = self.last_update = self.last_status = 0
         self.connections = 0
 
     def apply(self, keys, dx=0, dy=0):
@@ -1591,6 +1599,7 @@ class Bridge:
     def disconnect(self):
         self.apply(set())
         self.ready = False
+        self.last_status = 0
         self.epoch += 1
         old, self.peer = self.peer, None
         if old:
@@ -1598,9 +1607,10 @@ class Bridge:
 
     def status(self, force=False):
         if not self.peer:
-            return
+            return False
         now = time.monotonic()
         active = self.dev.active()
+        self.last_status = now
         if active != self.ready or (self.held and now - self.last_input > 0.65):
             self.apply(set())
             self.epoch += 1
@@ -1610,6 +1620,8 @@ class Bridge:
             send(self.peer, state='demo' if self.demo else ('live' if self.ready else 'wait'),
                  epoch=self.epoch)
             self.last_update = now
+            return True
+        return False
 
     async def watch(self):
         while True:
@@ -1653,10 +1665,15 @@ class Bridge:
             any(not isinstance(k, str) or k not in ALLOWED for k in keys) or
             any(type(v) is not int or abs(v) > 512 for v in (dx, dy))):
             raise ValueError()
-        self.status()
-        self.last_input = time.monotonic()
+        key_set = set(keys)
+        now = time.monotonic()
+        wrote = False
+        if not self.ready or key_set != self.held or now - self.last_status >= 0.03:
+            wrote = self.status()
+        self.last_input = now
         if self.ready and type(msg.get('e')) is int and msg['e'] == self.epoch:
-            self.apply(set(keys), dx, dy)
+            self.apply(key_set, dx, dy)
+        return wrote
 
     async def socket(self, reader, writer):
         start = time.monotonic()
@@ -1671,9 +1688,11 @@ class Bridge:
                 return
             if op == 8:
                 writer.write(encode_frame(b'', 8))
+                await writer.drain()
                 return
             if op == 9:
                 writer.write(encode_frame(payload, 10))
+                await writer.drain()
                 continue
             if op == 10:
                 continue
@@ -1691,9 +1710,9 @@ class Bridge:
                 self.peer = writer
                 self.last_input = now
                 self.status(True)
-            else:
-                self.process(msg)
-            await writer.drain()
+                await writer.drain()
+            elif self.process(msg):
+                await writer.drain()
 
     async def handle(self, reader, writer):
         self.connections += 1
@@ -1730,6 +1749,12 @@ class Bridge:
                 if len(base64.b64decode(key, validate=True)) != 16:
                     return
                 accept = base64.b64encode(hashlib.sha1((key + GUID).encode('ascii')).digest())
+                sock = writer.get_extra_info('socket')
+                if sock is not None:
+                    try:
+                        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                    except OSError:
+                        pass
                 writer.write(b'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n'
                              b'Connection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + b'\r\n\r\n')
                 await writer.drain()
