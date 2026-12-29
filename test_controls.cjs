@@ -325,5 +325,22 @@ assert.equal(last().k.length,0);
 pointerDown(touch(50,'pointerdown'));advance(50);pointerUp(touch(50,'pointerup'));
 assert.equal(ws.frames.at(-2).k[0],'mouse1');assert.equal(last().k.length,0);
 assert.equal(pulses.length,1);
-console.log('PASS  immediate motion, sample coalescing, final delta, cancellation, quiet holds, left tap and SEC');
+// Large flicks preserve overflow across intervals instead of dropping delta.
+ws.frames.length=0;advance(20);
+pointerDown(touch(0,'pointerdown'));rawMove(touch(700));
+assert.equal(ws.frames.length,1);assert.equal(last().x,512);
+advance(7);assert.equal(ws.frames.length,2);assert.equal(last().x,188);
+pointerUp(touch(700,'pointerup'));
+// Soft backpressure tolerates small queues and flushes cleanly once drained.
+ws.frames.length=0;advance(20);ws.bufferedAmount=1024;
+pointerDown(touch(0,'pointerdown'));rawMove(touch(6));
+assert.equal(ws.frames.length,1);assert.equal(last().x,6);
+advance(6.6);rawMove(touch(10));
+assert.equal(ws.frames.length,2);assert.equal(last().x,4);
+ws.bufferedAmount=2500;advance(7);rawMove(touch(15));
+assert.equal(ws.frames.length,2);
+ws.bufferedAmount=0;advance(7);
+assert.equal(ws.frames.length,3);assert.equal(last().x,5);
+pointerUp(touch(15,'pointerup'));
+console.log('PASS  immediate motion, sample coalescing, overflow, backpressure, final delta, cancellation, quiet holds, left tap and SEC');
 `,motion);

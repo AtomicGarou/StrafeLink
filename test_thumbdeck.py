@@ -210,6 +210,39 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         await self.w.drain()
         self.assertEqual(await asyncio.wait_for(self.r.read(), 1), b'')
 
+    async def test_motion_burst_focus_throttle_nodelay_and_unmask(self):
+        import socket
+        calls = 0
+        original = self.dev.active
+        def count_active():
+            nonlocal calls
+            calls += 1
+            return original()
+        self.dev.active = count_active
+        await self.pair()
+        sock = self.b.peer.get_extra_info('socket')
+        self.assertEqual(sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY), 1)
+        calls = 0
+        for dx in (3, 4, 5, 6, 7):
+            await self.write(dict(k=[], e=self.e, x=dx, y=0))
+        await asyncio.sleep(.025)
+        self.assertEqual([e for e in self.dev.events if e[0] == 'move'],
+                         [('move', dx, 0) for dx in (3, 4, 5, 6, 7)])
+        self.assertLessEqual(calls, 2)
+        await self.write(dict(k=['w'], e=self.e, x=0, y=0))
+        await asyncio.sleep(.02)
+        self.assertIn(('w', True), self.dev.events)
+        # Verify unmasking for empty, short (<126), and extended (126-1024) payloads.
+        for payload in (b'', b'hello', b'x' * 200):
+            mask = b'\x13\x37\xab\xcd'
+            hdr = bytes([129, len(payload) | 128]) if len(payload) < 126 else b'\x81\xfe' + struct.pack('!H', len(payload))
+            masked = hdr + mask + bytes(c ^ mask[i % 4] for i, c in enumerate(payload))
+            sr = asyncio.StreamReader()
+            sr.feed_data(masked)
+            sr.feed_eof()
+            op, out = await td.frame(sr)
+            self.assertEqual((op, out), (1, payload))
+
 
 if __name__ == '__main__':
     unittest.main()
