@@ -148,10 +148,10 @@ The optional browser test uses Python Playwright and Chrome. Run `python3 browse
 
 ### Verify the Android preview
 
-[Build and emulator test](https://github.com/AtomicGarou/StrafeLink/actions/runs/52465389223) for the version 1.8 APK in this repository (including the touchpad latency fixes). The SHA-256 checksum of the APK is
+Built from `c4ff296` with `bash android/build.sh` (Android SDK 35, v2/v3 signatures verified; [Android CI run](https://github.com/AtomicGarou/StrafeLink/actions/runs/52802760121) queued at publish time). The SHA-256 checksum of the version 1.8 APK is
 
 ~~~text
-1b9814116db3c6cb1595c51ff95a25e72d5f6eb82febde68870751cb882350e7
+51dfd7e0448ba3dfac578440342fad41112cc65ec83d6a7f50f2e6c100a771c3
 ~~~
 
 ### Build the app
