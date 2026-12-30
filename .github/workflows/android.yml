@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - 'android/**'
-      - 'ThumbDeck.py'
+      - 'StrafeLink.py'
       - '.github/workflows/android.yml'
   workflow_dispatch:
 
@@ -25,8 +25,8 @@ jobs:
         run: bash android/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ThumbDeck-Android
-          path: android/out/ThumbDeck.apk
+          name: StrafeLink-Android
+          path: android/out/StrafeLink.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: ThumbDeck-Android
+          name: StrafeLink-Android
           path: android/out
       - name: Install on a disposable Android 15 emulator and test pairing
         timeout-minutes: 10
@@ -54,14 +54,14 @@ jobs:
           sdkmanager "$image" "emulator" > /dev/null
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd -n thumbdeck -k "$image" --device pixel_5
-          if [ ! -f "$ANDROID_AVD_HOME/thumbdeck.ini" ]; then
-            found=$(find "$HOME" -name thumbdeck.ini -print -quit)
+          echo no | avdmanager create avd -n strafelink -k "$image" --device pixel_5
+          if [ ! -f "$ANDROID_AVD_HOME/strafelink.ini" ]; then
+            found=$(find "$HOME" -name strafelink.ini -print -quit)
             test -n "$found"
             export ANDROID_AVD_HOME="$(dirname "$found")"
           fi
           emulator -list-avds
-          emulator -avd thumbdeck -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-metrics -memory 4096 -cores 4 > "$RUNNER_TEMP/avd.log" 2>&1 &
+          emulator -avd strafelink -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-metrics -memory 4096 -cores 4 > "$RUNNER_TEMP/avd.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" || true' EXIT
           for attempt in {1..120}; do

@@ -1,8 +1,8 @@
 @echo off
 setlocal
-title ThumbDeck - Minecraft Java
-if not exist "%~dp0ThumbDeck.py" (
-    echo Extract the entire ZIP first. Keep ThumbDeck.py next to this launcher.
+title StrafeLink - Minecraft Java
+if not exist "%~dp0StrafeLink.py" (
+    echo Extract the entire ZIP first. Keep StrafeLink.py next to this launcher.
     goto :failed
 )
 
@@ -17,16 +17,16 @@ python -I -c "import sys;sys.exit(sys.version_info[:2] < (3,9))" >nul 2>&1
 if not errorlevel 1 goto :python
 
 echo Python 3.9 or newer is needed. Install Python 3 from https://www.python.org/downloads/windows/
-echo Then double-click Start-ThumbDeck.bat again.
+echo Then double-click Start-StrafeLink.bat again.
 goto :failed
 
 :py
-py -3 -I "%~dp0ThumbDeck.py" %TD_OPTION%
+py -3 -I "%~dp0StrafeLink.py" %TD_OPTION%
 if errorlevel 1 goto :failed
 exit /b 0
 
 :python
-python -I "%~dp0ThumbDeck.py" %TD_OPTION%
+python -I "%~dp0StrafeLink.py" %TD_OPTION%
 if errorlevel 1 goto :failed
 exit /b 0
 

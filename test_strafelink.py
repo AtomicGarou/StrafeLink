@@ -7,7 +7,7 @@ import struct
 import unittest
 from unittest import mock
 
-import ThumbDeck as td
+import StrafeLink as td
 
 
 class Recorder(td.Demo):
@@ -42,7 +42,7 @@ class USBTests(unittest.TestCase):
             ["adb", "-d", "reverse", "--remove", "tcp:8766"]])
 
     def test_usb_loopback_cleanup_after_bind_error(self):
-        with mock.patch.object(td.sys, 'argv', ['ThumbDeck.py', '--usb', '--demo']), \
+        with mock.patch.object(td.sys, 'argv', ['StrafeLink.py', '--usb', '--demo']), \
                 mock.patch.object(td, "USB") as usb, \
                 mock.patch.object(td.asyncio, "start_server", side_effect=OSError("in use")) as bind:
             with self.assertRaisesRegex(SystemExit, "in use"):
@@ -115,7 +115,7 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b'Content-Security-Policy', headers)
         self.assertEqual(page, td.PAGE.encode())
         self.assertNotIn(b'<script src=', page)
-        self.assertIn(b'404 Not Found', await self.request('/ThumbDeck.py'))
+        self.assertIn(b'404 Not Found', await self.request('/StrafeLink.py'))
         self.assertIn(b'404 Not Found', await self.request(origin='http://unrelated.test'))
 
     async def test_pair_wrong_code_lock_and_reconnect(self):

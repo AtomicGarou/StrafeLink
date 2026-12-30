@@ -1,12 +1,12 @@
-# ThumbDeck
+# StrafeLink
 
 Use an Android phone as a customizable controller for **Minecraft Java on Windows or Linux**. Watch the game on your PC while you move, look, jump and use items from your phone. The default **Vanilla** layout works with standard Minecraft key bindings. You can add controls for any modpack later.
 
-[Download ThumbDeck 1.7 ZIP](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck-1.7.zip) · [Install the Android preview](https://github.com/AtomicGarou/ThumbDeck/raw/refs/heads/main/downloads/ThumbDeck.apk) · [Download the PC helper and source](https://github.com/AtomicGarou/ThumbDeck/archive/refs/heads/main.zip)
+[Download StrafeLink 1.8 ZIP](https://github.com/AtomicGarou/StrafeLink/raw/refs/heads/main/downloads/StrafeLink-1.8.zip) · [Install the Android preview](https://github.com/AtomicGarou/StrafeLink/raw/refs/heads/main/downloads/StrafeLink.apk) · [Download the PC helper and source](https://github.com/AtomicGarou/StrafeLink/archive/refs/heads/main.zip)
 
-For a quick test, extract the 1.7 ZIP and open **START-HERE.txt**. It includes the signed APK, Windows launcher and Python helper for both desktops. To see the intro without installing anything, open **launch.svg** in a browser and reload to replay.
+For a quick test, extract the 1.8 ZIP and open **START-HERE.txt**. It includes the signed APK, Windows launcher and Python helper for both desktops. To see the intro without installing anything, open **launch.svg** in a browser and reload to replay.
 
-**New in 1.7** · [Preview the startup animation](docs/launch.svg). Two light trails trace the controller and the ThumbDeck logo appears. Tap anywhere to skip. The intro lasts 1.86 seconds and stays off when the browser reports reduced motion.
+**New in 1.8** · Renamed from ThumbDeck to StrafeLink (new Android app ID — export saved layouts first). Also includes the touchpad latency fixes and skippable intro. [Preview the startup animation](docs/launch.svg). Two light trails trace the controller and the StrafeLink logo appears. Tap anywhere to skip. The intro lasts 1.86 seconds and stays off when the browser reports reduced motion.
 
 The helper turns touch controls into keyboard and mouse input on the PC. No Minecraft mod, streaming, cloud account or pip packages are needed. You can also use your phone browser.
 
@@ -16,7 +16,7 @@ The helper turns touch controls into keyboard and mouse input on the PC. No Mine
 
 Swipe **right to left** along the very top of the controller, or tap the **dot at the top center**. The toolbar slides in on the left. Swipe left on the panel, tap its arrow, or tap outside to hide it. Opening the toolbar releases game inputs. A swipe starting in the camera area or on a control stays with that control.
 
-![ThumbDeck tools on the left side of the controller](docs/toolbar.png)
+![StrafeLink tools on the left side of the controller](docs/toolbar.png)
 
 - **Green** means the phone is paired with the PC. If you see **Focus Minecraft**, switch to your game window to enable input. Demo mode also pairs, but sends no real key presses.
 - **Red** means the phone is offline, previewing a layout or reconnecting. Tap the dot to read the status. In preview, choose **Pause → Connect to PC** when ready.
@@ -25,7 +25,7 @@ Swipe **right to left** along the very top of the controller, or tap the **dot a
 
 On Android, tap **Try layout → center dot → Vanilla → Mojo pad**. The current layout name in the toolbar opens the layout picker. You can try the controls and edit your layout before connecting to a computer.
 
-![ThumbDeck Mojo pad with a rectangular eight-way D-pad, primary and secondary mouse buttons and two rows of numbers](docs/mojo-pad.png)
+![StrafeLink Mojo pad with a rectangular eight-way D-pad, primary and secondary mouse buttons and two rows of numbers](docs/mojo-pad.png)
 
 - Slide your left thumb around the D-pad. The top-left corner holds W and A together. Slide to the top-right for W and D. Tap the center square to toggle sneak.
 - Hold **PRI** to attack or mine and **SEC** to use or place. Drag on either to aim, or swipe in the open space. Slide across the numbered keys to switch slots.
@@ -34,16 +34,16 @@ On Android, tap **Try layout → center dot → Vanilla → Mojo pad**. The curr
 
 ### Bring your own layout
 
-Open the toolbar, tap the current layout name, choose **Import JSON**, then select a ThumbDeck profile or a **Mojo v3 button layout**. The app reads it locally and adds a new profile. Exported files use ThumbDeck's format. You can switch back to your previous profile at any time.
+Open the toolbar, tap the current layout name, choose **Import JSON**, then select a StrafeLink profile or a **Mojo v3 button layout**. The app reads it locally and adds a new profile. Exported files use StrafeLink's format. You can switch back to your previous profile at any time.
 
-Mojo import supports up to 45 buttons in a file of up to 256 KiB. It maps supported keyboard and mouse bindings, toggle and swipe modes, labels and opacity. Buttons may move to fit the phone without overlap. The launcher mouse switch becomes a precision toggle. Launcher-only actions, unsupported key codes, nested drawers and joystick definitions cannot be imported. Add ThumbDeck's own drawer or joystick in **Edit → Add**.
+Mojo import supports up to 45 buttons in a file of up to 256 KiB. It maps supported keyboard and mouse bindings, toggle and swipe modes, labels and opacity. Buttons may move to fit the phone without overlap. The launcher mouse switch becomes a precision toggle. Launcher-only actions, unsupported key codes, nested drawers and joystick definitions cannot be imported. Add StrafeLink's own drawer or joystick in **Edit → Add**.
 
 ## 1. Start the PC helper
 
 Extract the ZIP. Use Python 3.9 or later. Keep the terminal open while playing.
 
-- **Windows 10 or 11.** Install [Python 3](https://www.python.org/downloads/windows/) if needed. Double-click **Start-ThumbDeck.bat** in the extracted folder, next to ThumbDeck.py. Run both Minecraft and ThumbDeck as your normal user. If prompted for network access, allow only your trusted private network.
-- **Linux Mint and other X11 desktops.** In the extracted folder, open a terminal and run `python3 ThumbDeck.py`. The helper uses X11 and XTest. Native Wayland and macOS sessions are unsupported.
+- **Windows 10 or 11.** Install [Python 3](https://www.python.org/downloads/windows/) if needed. Double-click **Start-StrafeLink.bat** in the extracted folder, next to StrafeLink.py. Run both Minecraft and StrafeLink as your normal user. If prompted for network access, allow only your trusted private network.
+- **Linux Mint and other X11 desktops.** In the extracted folder, open a terminal and run `python3 StrafeLink.py`. The helper uses X11 and XTest. Native Wayland and macOS sessions are unsupported.
 
 ## 2. Choose a connection
 
@@ -57,21 +57,21 @@ In the app, **Use direct USB** is only for the debugging option below. With teth
 
 | System | Direct USB | USB tethering or Wi-Fi on a specific adapter |
 | --- | --- | --- |
-| Windows PowerShell | `.\Start-ThumbDeck.bat --usb` | `py -3 ThumbDeck.py --bind 192.168.42.10` |
-| Linux terminal | `python3 ThumbDeck.py --usb` | `python3 ThumbDeck.py --bind 192.168.42.10` |
+| Windows PowerShell | `.\Start-StrafeLink.bat --usb` | `py -3 StrafeLink.py --bind 192.168.42.10` |
+| Linux terminal | `python3 StrafeLink.py --usb` | `python3 StrafeLink.py --bind 192.168.42.10` |
 
 Replace the sample IP with your PC's address. Direct USB uses `adb reverse` and listens only on PC loopback. The helper removes its port mapping on normal shutdown. Turn off USB debugging when finished if you no longer need it.
 
 ## 3. Pair and play
 
-1. Install **ThumbDeck.apk** on Android 8 or newer with an up-to-date Android System WebView. Open it in landscape. Tap **Try layout** to edit offline, then **center dot → Pause → Connect to PC** to return.
+1. Install **StrafeLink.apk** on Android 8 or newer with an up-to-date Android System WebView. Open it in landscape. Tap **Try layout** to edit offline, then **center dot → Pause → Connect to PC** to return.
 2. For Wi-Fi or USB tethering, enter the **Android app address** printed by the helper. For `--usb` only, tap **Use direct USB**. If you chose a custom port, enter `127.0.0.1:PORT` manually. Enter the six-digit code and tap **Connect controller**.
 3. Open Minecraft Java, focus its window and look for the green dot. Open the toolbar to check for **Live**. Test in a local world first. The phone's pause button releases held controls while the game continues.
 4. Press **Ctrl+C** in the PC terminal to stop. Restart the helper for a new code when switching phones, apps or tabs.
 
 **Browser alternative.** Open the full browser URL printed by the PC helper in a recent phone browser. Enter the code and keep the tab open. Browser layouts are saved separately for each address and port. You can move them into the APK with **Export JSON** and **Import JSON**.
 
-**Preview updates.** Each automated APK build has a temporary signing key. Export each custom layout to Downloads before removing the old preview. The 1.7 preview uses a different signature from 1.6. Check your exported files before uninstalling the previous preview, which clears its storage. Install 1.7, then choose **Try layout → center dot → layout name → Import JSON**. You can also use the 1.7 PC helper in a browser without replacing the APK.
+**Preview updates.** Each automated APK build has a temporary signing key. Export each custom layout to Downloads before removing the old preview. StrafeLink 1.8 uses a new package ID and signing key, separate from older ThumbDeck previews. Check your exported files before uninstalling the previous preview, which clears its storage. Install 1.8, then choose **Try layout → center dot → layout name → Import JSON**. You can also use the 1.8 PC helper in a browser without replacing the APK.
 
 ## Vanilla layout
 
@@ -84,11 +84,11 @@ Replace the sample IP with your PC's address. Direct USB uses `adb reverse` and 
 | Inventory / Swap / Menu | E / F / Esc |
 | Hotbar | 1 through 9. Slide across the slots to change selection |
 
-A hotbar highlight records the last slot you touched on the phone. ThumbDeck does not read inventory, game state or screen contents. It sends keyboard and mouse input. Check the multiplayer server's rules on input tools.
+A hotbar highlight records the last slot you touched on the phone. StrafeLink does not read inventory, game state or screen contents. It sends keyboard and mouse input. Check the multiplayer server's rules on input tools.
 
 ## Touchpad and feedback
 
-Swipe in empty space to look around. ThumbDeck sends the first movement as soon as it has a whole pixel to send, combines rapid updates and sends any remaining movement when you lift your finger. You can turn off **Tap to click** in Settings to use the pad for aiming only.
+Swipe in empty space to look around. StrafeLink sends the first movement as soon as it has a whole pixel to send, combines rapid updates and sends any remaining movement when you lift your finger. You can turn off **Tap to click** in Settings to use the pad for aiming only.
 
 Holding the pad sends no click. Use **Use** on Vanilla or **SEC** on the Mojo pad for right-click. You can still hold those buttons while aiming. The Android app suppresses long-press feedback. To keep a brief vibration only when you release a quick button tap, enable **Vibrate on short button taps** in Settings.
 
@@ -118,24 +118,24 @@ The helper checks the focused game window before accepting input and sends relea
 
 ## Troubleshooting
 
-- **Connection fails.** Use the printed address on your phone. Use the matching 1.7 PC helper. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
+- **Connection fails.** Use the printed address on your phone. Use the matching 1.8 PC helper. Check that both devices can communicate locally and are outside any guest isolation. If your laptop has multiple network adapters, replace the example IP below with its Wi-Fi IPv4 address. Keep your firewall enabled.
 - **Focus Minecraft stays on screen**. Run with `--pick` while the game is already open. Switch to its window within six seconds. This selects a Java window by ID, which helps with custom modpack titles. Restart the helper if the selected window is recreated.
 - **Camera won't turn**. Check that input is live and Minecraft has captured the cursor. Try switching Raw Input off in Minecraft's mouse settings if available. Increase sensitivity on the phone if needed.
 - **Layout preview**. The `--demo` option pairs normally but sends no desktop input. The toolbar displays Demo.
-- **Windows input is blocked**. Close ThumbDeck and the game, then reopen both as a normal user. Check for a mismatch in administrator privileges. Windows bindings follow physical US keyboard positions. Remap any keys that differ in your layout.
+- **Windows input is blocked**. Close StrafeLink and the game, then reopen both as a normal user. Check for a mismatch in administrator privileges. Windows bindings follow physical US keyboard positions. Remap any keys that differ in your layout.
 - **Missing Linux desktop libraries**. On Mint the package names are `libx11-6` and `libxtst6`. No pip packages are needed. Run the helper from a graphical X11 session.
 
 Run the relevant command from the extracted folder.
 
 | Purpose | Windows | Linux |
 | --- | --- | --- |
-| Select network address | `py -3 ThumbDeck.py --bind 192.168.1.7` | `python3 ThumbDeck.py --bind 192.168.1.7` |
-| Pick a custom game window | `py -3 ThumbDeck.py --pick` | `python3 ThumbDeck.py --pick` |
-| Preview the layout | `py -3 ThumbDeck.py --demo` | `python3 ThumbDeck.py --demo` |
+| Select network address | `py -3 StrafeLink.py --bind 192.168.1.7` | `python3 StrafeLink.py --bind 192.168.1.7` |
+| Pick a custom game window | `py -3 StrafeLink.py --pick` | `python3 StrafeLink.py --pick` |
+| Preview the layout | `py -3 StrafeLink.py --demo` | `python3 StrafeLink.py --demo` |
 
 ## Development
 
-The desktop server and browser controller live in `ThumbDeck.py`. The embedded controller page uses HTML, CSS and JavaScript. The host uses Python's standard library. It selects Windows SendInput or Linux X11/XTest at startup through `ctypes`. The same controller page and profile format work on both platforms.
+The desktop server and browser controller live in `StrafeLink.py`. The embedded controller page uses HTML, CSS and JavaScript. The host uses Python's standard library. It selects Windows SendInput or Linux X11/XTest at startup through `ctypes`. The same controller page and profile format work on both platforms.
 
 ~~~bash
 python -m unittest -v
@@ -148,7 +148,7 @@ The optional browser test uses Python Playwright and Chrome. Run `python3 browse
 
 ### Verify the Android preview
 
-[Build and emulator test](https://github.com/AtomicGarou/ThumbDeck/actions/runs/52465389223) for the version 1.7 APK in this repository (including the touchpad latency fixes). The SHA-256 checksum of the APK is
+[Build and emulator test](https://github.com/AtomicGarou/StrafeLink/actions/runs/52465389223) for the version 1.8 APK in this repository (including the touchpad latency fixes). The SHA-256 checksum of the APK is
 
 ~~~text
 1b9814116db3c6cb1595c51ff95a25e72d5f6eb82febde68870751cb882350e7
@@ -156,8 +156,8 @@ The optional browser test uses Python Playwright and Chrome. Run `python3 browse
 
 ### Build the app
 
-With JDK 17+, Python 3, zip, OpenSSL, Android SDK platform 35 and build tools 35.0.0 installed, set `ANDROID_HOME` and run `bash android/build.sh` on Linux. The output is `android/out/ThumbDeck.apk`. The build embeds the controller page, signs the APK and verifies its signature. For locally signed updates use your own private `THUMBDECK_KEYSTORE` with alias `thumbdeck` and set `THUMBDECK_PASSWORD` in your environment. Never commit signing keys or passwords.
+With JDK 17+, Python 3, zip, OpenSSL, Android SDK platform 35 and build tools 35.0.0 installed, set `ANDROID_HOME` and run `bash android/build.sh` on Linux. The output is `android/out/StrafeLink.apk`. The build embeds the controller page, signs the APK and verifies its signature. For locally signed updates use your own private `STRAFELINK_KEYSTORE` with alias `strafelink` and set `STRAFELINK_PASSWORD` in your environment. Never commit signing keys or passwords.
 
-The [Android workflow](https://github.com/AtomicGarou/ThumbDeck/actions/workflows/android.yml) builds a preview and runs a smoke test on an Android emulator. The download at the top is a pinned preview. Future workflow runs do not replace it automatically.
+The [Android workflow](https://github.com/AtomicGarou/StrafeLink/actions/workflows/android.yml) builds a preview and runs a smoke test on an Android emulator. The download at the top is a pinned preview. Future workflow runs do not replace it automatically.
 
-ThumbDeck is an independent controller project. It has no affiliation with Mojang, Microsoft, or any launcher or modpack developer.
+StrafeLink is an independent controller project. It has no affiliation with Mojang, Microsoft, or any launcher or modpack developer.

@@ -10,7 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-import ThumbDeck as td
+import StrafeLink as td
 
 
 class FakeWindows:
@@ -152,7 +152,7 @@ class InputTests(unittest.TestCase):
         if win:
             self.assertIsInstance(api.pid(win), int)
             self.assertIsInstance(api.title(win), str)
-        out = subprocess.run(['cmd.exe', '/d', '/c', 'Start-ThumbDeck.bat', '--help'],
+        out = subprocess.run(['cmd.exe', '/d', '/c', 'Start-StrafeLink.bat', '--help'],
                              cwd=Path(__file__).parent, capture_output=True, timeout=20,
                              text=True, env=dict(os.environ, CI='true'))
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
