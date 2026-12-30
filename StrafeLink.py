@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""ThumbDeck 1.7 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
+"""StrafeLink 1.8 -- phone touch controls for Minecraft Java on Windows and Linux/X11.
 
-Windows: py -3 ThumbDeck.py       Linux: python3 ThumbDeck.py
+Windows: py -3 StrafeLink.py       Linux: python3 StrafeLink.py
 On the same trusted Wi-Fi or a USB tether, open the printed http:// address in Chrome on your phone. Enter the code once,
 rotate the phone, and focus Minecraft on your laptop. Keep this terminal open.
 Ctrl+C stops the bridge. Restart it to pair another tab or phone.
@@ -37,7 +37,7 @@ PAGE = r"""<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#091018">
 <link rel="icon" href="data:,">
-<title>ThumbDeck</title>
+<title>StrafeLink</title>
 <style>
 :root{color-scheme:dark;--ink:#e7f2fd;--muted:#9bafc2;--a:#5af2ca;--line:#293d4c;--bar:clamp(39px,12.5dvh,55px);font:14px/1.25 system-ui,sans-serif;background:#080d14;color:var(--ink)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -294,14 +294,14 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
     <circle cx="441" cy="122" r="12" fill="#61d6ff"/><circle cx="463" cy="144" r="12" fill="#53f1ca"/>
    </g>
    <g transform="translate(324 86) scale(3)">
-    <path class="blade" d="M1 6 6 2h17l-3 5h-6L7 22H2L9 7H1Z" fill="url(#tdMint)"/>
-    <path class="blade small" d="M16 9h5l-6 13H9Z" fill="url(#tdEdge)"/>
+    <path class="blade" d="M13.6 5.5 12.8 8H8.2L7.7 10.5H12.5L11.2 18.5H3.8L4.7 16H9.2L9.7 13H4.8L6.1 5.5Z" fill="url(#tdMint)"/>
+    <path class="blade small" d="M15.4 5.5H18.1L16.5 16H20.4L19.5 18.5H13.3Z" fill="url(#tdEdge)"/>
    </g>
    <g clip-path="url(#tdClip)"><g class="shine">
     <path d="M349 52h64l-78 180h-64Z" fill="url(#tdSweep)"/><path d="M417 52l-78 180" stroke="#c0ffff" stroke-opacity=".15" stroke-width="4"/>
    </g></g>
    <g class="title">
-    <text x="360" y="290" font-family="system-ui,sans-serif" font-weight="850" font-size="49" letter-spacing="-2.5" text-anchor="middle" fill="#f1f9ff">Thumb<tspan fill="#5af2ca">Deck</tspan></text>
+    <text x="360" y="290" font-family="system-ui,sans-serif" font-weight="850" font-size="49" letter-spacing="-2.5" text-anchor="middle" fill="#f1f9ff">Strafe<tspan fill="#5af2ca">Link</tspan></text>
    </g>
   </g>
  </svg>
@@ -350,7 +350,7 @@ output{color:var(--a);font-variant-numeric:tabular-nums}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const icons={
  left:'<path d="M14 6l-6 6 6 6"/>',
- logo:'<path fill="currentColor" stroke="none" d="M1 6 6 2h17l-3 5h-6L7 22H2L9 7H1zm15 3h5l-6 13H9z"/>',
+ logo:'<path fill="currentColor" stroke="none" d="M13.6 5.5 12.8 8H8.2L7.7 10.5H12.5L11.2 18.5H3.8L4.7 16H9.2L9.7 13H4.8L6.1 5.5ZM15.4 5.5H18.1L16.5 16H20.4L19.5 18.5H13.3Z"/>',
  edit:'<path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 5l3 3M9 15l1-4 9-9 3 3-9 9z"/>',
  add:'<path d="M12 4v16M4 12h16"/>',
  settings:'<path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
@@ -376,7 +376,7 @@ const icons={
  bolt:'<path d="m14 2-11 12h8l-1 8 11-13h-8z"/>'
 };
 function svg(name){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>'}
-$$('.brand').forEach(e=>e.innerHTML=svg('logo')+'<span>Thumb<em>Deck</em></span>');
+$$('.brand').forEach(e=>e.innerHTML=svg('logo')+'<span>Strafe<em>Link</em></span>');
 $$('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',svg(e.dataset.icon)));
 $('#turn').innerHTML=svg('rotate');
 let snackTimer;
@@ -548,7 +548,7 @@ function valid(p){
    (!isSpecial(b.key)||(b.mode==='hold'&&!b.also?.length))&&['hold','toggle','swipe'].includes(b.mode))||
  (b.type==='stick'&&many(b.dirs,4))||(b.type==='hot'&&many(b.slots,9))));
 }
-const storeKey='thumbdeck-v1';
+const storeKey='strafelink-v1';
 let db={version:2,index:0,layouts:[factory()]};
 // Remove only unchanged starter templates from older browser installations.
 function upgrade(d){
@@ -633,7 +633,7 @@ if(android){
  $('#browserNote').hidden=$('#full').hidden=true;
  $('#computer').required=true;
  $('#pair h2').textContent='Connect to your PC';
- $('#pair h2 + p').textContent='Start ThumbDeck on your PC, then enter the address and code.';
+ $('#pair h2 + p').textContent='Start StrafeLink on your PC, then enter the address and code.';
  try{$('#computer').value=localStorage.getItem('last-host')||''}catch{}
  $('#cable').onclick=()=>{
    $('#computer').value='127.0.0.1';
@@ -646,7 +646,7 @@ if(android){
 }
 // One tab retains the pairing key while reloading or reconnecting.
 let sid=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
-try{sid=sessionStorage.getItem('thumbdeck-session')||sid;sessionStorage.setItem('thumbdeck-session',sid)}catch{}
+try{sid=sessionStorage.getItem('strafelink-session')||sid;sessionStorage.setItem('strafelink-session',sid)}catch{}
 let ws=null,paired=false,live=false,epoch=-1,lastAck=0,retryTimer,timeoutTimer,readyOnce=false;
 let toolsOpen=false,toolGesture=null;
 const toolBar=$('#playBar'),edge=$('#edge'),beacon=$('#beacon'),scrim=$('#scrim');
@@ -663,8 +663,8 @@ function setTools(open){
 }
 function toolTip(){
  try{
-   if(localStorage.getItem('thumbdeck-tools-seen'))return;
-   localStorage.setItem('thumbdeck-tools-seen','1');
+   if(localStorage.getItem('strafelink-tools-seen'))return;
+   localStorage.setItem('strafelink-tools-seen','1');
  }catch{}
  toast('Swipe left across the top or tap the dot for tools');
 }
@@ -768,7 +768,7 @@ function unpair(){
  clearAll();
  if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close();ws=null}
  paired=live=preview=readyOnce=false;epoch=-1;setTools(false);setStatus('Disconnected');
- try{sessionStorage.removeItem('thumbdeck-was-paired')}catch{}
+ try{sessionStorage.removeItem('strafelink-was-paired')}catch{}
  $('#pair').hidden=false;$('#pin').value='';$('#connect').disabled=false;$('#message').textContent='';
 }
 function connect(pin){
@@ -796,7 +796,7 @@ function connect(pin){
    clearTimeout(timeoutTimer);
    lastAck=performance.now();
    if(android&&!paired)try{localStorage.setItem('last-host',destination.replace(/:8765$/,''))}catch{}
-   paired=true;readyOnce=true;try{sessionStorage.setItem('thumbdeck-was-paired','1')}catch{}
+   paired=true;readyOnce=true;try{sessionStorage.setItem('strafelink-was-paired','1')}catch{}
    if(!$('#pair').hidden){$('#computer').blur();$('#pin').blur();$('#pin').value='';$('#pair').hidden=true;draw();toolTip()}
    live=data.state!=='wait';
    if(data.epoch!==epoch){epoch=data.epoch;clearAll()}
@@ -1071,7 +1071,7 @@ function layouts(){
  '<div class="actions transfer"><button id="import">Import JSON</button><button id="export">Export JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>'+
  '<div class="fields"><label>Active layout<select id="which">'+profiles+'</select></label>'+field('layoutName','Rename',current.name,24)+'</div>'+
  '<div class="actions"><button id="copy">Duplicate</button><button id="new">New</button><button id="del" class="negative">Delete</button><button class="primary" id="rename">Save</button></div>'+
- '<p>Import ThumbDeck or Mojo v3 button layouts. Exports use ThumbDeck JSON.</p>');
+ '<p>Import StrafeLink or Mojo v3 button layouts. Exports use StrafeLink JSON.</p>');
  const quick=make=>{
    const pad=make(),i=db.layouts.findIndex(p=>p.name===pad.name);
    if(i<0)addProfile(pad);else selectLayout(i);
@@ -1093,9 +1093,9 @@ function layouts(){
     $('#back').onclick=layouts;$('#remove').onclick=()=>{db.layouts.splice(db.index,1);selectLayout(0)};
  };
  $('#export').onclick=()=>{
-   if(android){prompt('ThumbDeck.export',JSON.stringify(current,null,2));return}
+   if(android){prompt('StrafeLink.export',JSON.stringify(current,null,2));return}
    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));
-   a.href=url;a.download='ThumbDeck-'+(current.name.replace(/[^a-z0-9_-]/gi,'_'))+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+   a.href=url;a.download='StrafeLink-'+(current.name.replace(/[^a-z0-9_-]/gi,'_'))+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
  };
  $('#import').onclick=()=>$('#file').click();
  $('#file').onchange=async e=>{
@@ -1187,7 +1187,7 @@ $('#list').onclick=()=>{
 };
 draw();
 if(sessionStorageAvailable())connect('');
-function sessionStorageAvailable(){try{return sessionStorage.getItem('thumbdeck-was-paired')==='1'}catch{return false}}
+function sessionStorageAvailable(){try{return sessionStorage.getItem('strafelink-was-paired')==='1'}catch{return false}}
 </script></body></html>
 """
 CODES = {c: c for c in 'abcdefghijklmnopqrstuvwxyz0123456789'}
@@ -1218,7 +1218,7 @@ class FocusedGame:
             self.target = self.identify(self.focus())
             if not self.target:
                 raise SystemExit('No Java window selected. Start Minecraft and try --pick again.')
-            print('Selected the focused Java window. Restart ThumbDeck if the game restarts.')
+            print('Selected the focused Java window. Restart StrafeLink if the game restarts.')
 
     def active(self):
         win = self.focus()
@@ -1394,7 +1394,7 @@ class WindowsDesktop(FocusedGame):
         if sent != len(batch):
             self.blocked = True
             self.close()
-            print('Windows blocked input. Close ThumbDeck and restart it and Minecraft '
+            print('Windows blocked input. Close StrafeLink and restart it and Minecraft '
                   'as the same normal desktop user.', flush=True)
 
     def close(self):
@@ -1418,7 +1418,7 @@ class X11Desktop(FocusedGame):
 
     def __init__(self, pick):
         if os.environ.get('XDG_SESSION_TYPE', '').lower() == 'wayland':
-            raise SystemExit('ThumbDeck uses X11. Log into an X11/Xorg desktop session and try again.')
+            raise SystemExit('StrafeLink uses X11. Log into an X11/Xorg desktop session and try again.')
         if not os.getenv('DISPLAY'):
             raise SystemExit('No X11 display. Run this in a terminal on your Linux desktop.')
         try:
@@ -1785,7 +1785,7 @@ def address():
 async def run(args, ip, desktop):
     b = Bridge(desktop, '%s:%d' % (ip, args.port), args.demo)
     server = await asyncio.start_server(b.handle, ip, args.port, limit=8192, backlog=12)
-    print('\nThumbDeck  |  ' + ('DEMO - no key or mouse events' if args.demo else 'Minecraft Java / ' + desktop.label))
+    print('\nStrafeLink  |  ' + ('DEMO - no key or mouse events' if args.demo else 'Minecraft Java / ' + desktop.label))
     print('Use only on trusted networks or USB. The local connection is unencrypted.')
     print('Android app address  %s' % b.host)
     print('Or open in browser   http://%s/' % b.host)
@@ -1810,7 +1810,7 @@ async def run(args, ip, desktop):
         async with server:
             await b.watch()
     except asyncio.CancelledError:
-        print('ThumbDeck stopped.')
+        print('StrafeLink stopped.')
     finally:
         b.disconnect()
         for sig, handler in old_handlers.items():
@@ -1824,7 +1824,7 @@ def desktop_for(pick, demo):
         return WindowsDesktop(pick)
     if sys.platform.startswith('linux'):
         return X11Desktop(pick)
-    raise SystemExit('ThumbDeck supports Windows and Linux X11. Use --demo for a preview.')
+    raise SystemExit('StrafeLink supports Windows and Linux X11. Use --demo for a preview.')
 
 
 class USB:
@@ -1885,7 +1885,7 @@ def main():
             if usb:
                 usb.stop()
     except KeyboardInterrupt:
-        print('\nThumbDeck stopped.')
+        print('\nStrafeLink stopped.')
     except OSError as e:
         raise SystemExit('Could not open the local connection: %s. Check --bind and --port.' % e)
     finally:

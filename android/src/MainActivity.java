@@ -1,4 +1,4 @@
-package io.github.atomicgarou.thumbdeck;
+package io.github.atomicgarou.strafelink;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -109,12 +109,12 @@ public final class MainActivity extends Activity {
         view.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsPrompt(WebView w, String url, String message, String data, JsPromptResult result) {
                 result.cancel();
-                if (ROOT.equals(url) && "ThumbDeck.export".equals(message) && data != null
+                if (ROOT.equals(url) && "StrafeLink.export".equals(message) && data != null
                         && data.length() <= 32768 && pending == null) {
                     pending = data.getBytes(StandardCharsets.UTF_8);
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
-                        .putExtra(Intent.EXTRA_TITLE, "ThumbDeck-layout.json");
+                        .putExtra(Intent.EXTRA_TITLE, "StrafeLink-layout.json");
                     try { startActivityForResult(intent, SAVE); }
                     catch (android.content.ActivityNotFoundException e) { pending = null; notice("File picker unavailable"); }
                 }

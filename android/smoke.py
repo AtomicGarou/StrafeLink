@@ -30,11 +30,11 @@ def wait_for(label, timeout=20):
         names.add("edit")
     while time.monotonic() < end:
         try:
-            xml = shell("uiautomator", "dump", "/sdcard/deck-view.xml")
+            xml = shell("uiautomator", "dump", "/sdcard/sl-view.xml")
             if "dumped" not in xml:
                 time.sleep(1)
                 continue
-            tree = ET.fromstring(shell("cat", "/sdcard/deck-view.xml"))
+            tree = ET.fromstring(shell("cat", "/sdcard/sl-view.xml"))
         except (subprocess.SubprocessError, ET.ParseError):
             time.sleep(1)
             continue
@@ -67,10 +67,10 @@ def tap(label, fallback=None):
 
 Path("screens").mkdir(exist_ok=True)
 assert shell("getprop", "ro.kernel.qemu") == "1"
-print(adb("install", "-r", "android/out/ThumbDeck.apk").decode())
+print(adb("install", "-r", "android/out/StrafeLink.apk").decode())
 # Record synthetic events in the demo backend without injecting desktop input.
 record_demo = """
-import ThumbDeck as td
+import StrafeLink as td
 class RecordDemo(td.Demo):
     def move(self, dx, dy):
         print("motion", dx, dy, flush=True)
@@ -97,7 +97,7 @@ try:
     Thread(target=watch_helper, daemon=True).start()
     adb("reverse", "tcp:8765", "tcp:8765")
     shell("input", "keyevent", "82")
-    print(shell("am", "start", "-W", "-n", "io.github.atomicgarou.thumbdeck/.MainActivity"))
+    print(shell("am", "start", "-W", "-n", "io.github.atomicgarou.strafelink/.MainActivity"))
     time.sleep(7)
     # Android displays a system instructions bubble on first immersive launch.
     try:

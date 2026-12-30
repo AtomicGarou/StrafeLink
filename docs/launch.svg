@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" fill="none" role="img" aria-labelledby="label">
-  <title id="label">ThumbDeck controller startup</title>
-  <!-- Standalone preview from ThumbDeck.py. Hold the final frame here. -->
+  <title id="label">StrafeLink controller startup</title>
+  <!-- Standalone preview from StrafeLink.py. Hold the final frame here. -->
   <style>
 #intro .stage{transform-origin:360px 141px;animation:tdLift 1.86s ease-in-out both}
 #intro .rail{stroke-dasharray:520;animation:tdWire .60s .12s cubic-bezier(.22,.6,.28,1) both}
@@ -91,14 +91,14 @@
     <circle cx="441" cy="122" r="12" fill="#61d6ff"/><circle cx="463" cy="144" r="12" fill="#53f1ca"/>
    </g>
    <g transform="translate(324 86) scale(3)">
-    <path class="blade" d="M1 6 6 2h17l-3 5h-6L7 22H2L9 7H1Z" fill="url(#tdMint)"/>
-    <path class="blade small" d="M16 9h5l-6 13H9Z" fill="url(#tdEdge)"/>
+    <path class="blade" d="M13.6 5.5 12.8 8H8.2L7.7 10.5H12.5L11.2 18.5H3.8L4.7 16H9.2L9.7 13H4.8L6.1 5.5Z" fill="url(#tdMint)"/>
+    <path class="blade small" d="M15.4 5.5H18.1L16.5 16H20.4L19.5 18.5H13.3Z" fill="url(#tdEdge)"/>
    </g>
    <g clip-path="url(#tdClip)"><g class="shine" transform="translate(270 0)">
     <path d="M349 52h64l-78 180h-64Z" fill="url(#tdSweep)"/><path d="M417 52l-78 180" stroke="#c0ffff" stroke-opacity=".15" stroke-width="4"/>
    </g></g>
    <g class="title">
-    <text x="360" y="290" font-family="system-ui,sans-serif" font-weight="850" font-size="49" letter-spacing="-2.5" text-anchor="middle" fill="#f1f9ff">Thumb<tspan fill="#5af2ca">Deck</tspan></text>
+    <text x="360" y="290" font-family="system-ui,sans-serif" font-weight="850" font-size="49" letter-spacing="-2.5" text-anchor="middle" fill="#f1f9ff">Strafe<tspan fill="#5af2ca">Link</tspan></text>
    </g>
   </g>
  </g>

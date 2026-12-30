@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const js = fs.readFileSync(__dirname+'/ThumbDeck.py','utf8').split('<script>')[1].split('</script>')[0];
+const js = fs.readFileSync(__dirname+'/StrafeLink.py','utf8').split('<script>')[1].split('</script>')[0];
 const fake = {
   console, assert, crypto:require('node:crypto').webcrypto,
   performance:{now:()=>0},

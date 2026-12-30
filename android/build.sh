@@ -11,7 +11,7 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work"/{assets,classes,dex} android/out
 python3 - "$work/assets/controller.html" <<'PY'
 from pathlib import Path
-from ThumbDeck import PAGE
+from StrafeLink import PAGE
 import sys
 assert PAGE.count('const android=false;') == 1
 page = PAGE.replace('const android=false;', 'const android=true;')
@@ -22,19 +22,19 @@ PY
 "$bt/aapt2" link -o "$work/app.apk" -I "$jar" --manifest android/AndroidManifest.xml \
   -A "$work/assets" "$work/res.zip"
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$jar" -d "$work/classes" android/src/*.java
-"$bt/d8" --lib "$jar" --min-api 26 --output "$work/dex" "$work"/classes/io/github/atomicgarou/thumbdeck/*.class
+"$bt/d8" --lib "$jar" --min-api 26 --output "$work/dex" "$work"/classes/io/github/atomicgarou/strafelink/*.class
 (cd "$work/dex" && zip -q -0 "$work/app.apk" classes.dex)
 "$bt/zipalign" -f 4 "$work/app.apk" "$work/aligned.apk"
-if [ -z "${THUMBDECK_KEYSTORE:-}" ]; then
-  export THUMBDECK_KEYSTORE="$work/preview.jks"
-  export THUMBDECK_PASSWORD="$(openssl rand -hex 32)"
-  keytool -genkeypair -noprompt -keystore "$THUMBDECK_KEYSTORE" -storepass:env THUMBDECK_PASSWORD \
-    -keypass:env THUMBDECK_PASSWORD -alias thumbdeck -keyalg RSA -keysize 3072 -validity 3650 \
-    -dname 'CN=ThumbDeck Preview' >/dev/null
+if [ -z "${STRAFELINK_KEYSTORE:-}" ]; then
+  export STRAFELINK_KEYSTORE="$work/preview.jks"
+  export STRAFELINK_PASSWORD="$(openssl rand -hex 32)"
+  keytool -genkeypair -noprompt -keystore "$STRAFELINK_KEYSTORE" -storepass:env STRAFELINK_PASSWORD \
+    -keypass:env STRAFELINK_PASSWORD -alias strafelink -keyalg RSA -keysize 3072 -validity 3650 \
+    -dname 'CN=StrafeLink Preview' >/dev/null
 fi
-"$bt/apksigner" sign --ks "$THUMBDECK_KEYSTORE" --ks-key-alias thumbdeck \
-  --ks-pass env:THUMBDECK_PASSWORD --key-pass env:THUMBDECK_PASSWORD \
-  --out android/out/ThumbDeck.apk "$work/aligned.apk"
-"$bt/apksigner" verify --verbose --print-certs android/out/ThumbDeck.apk
-"$bt/aapt2" dump badging android/out/ThumbDeck.apk | sed -n "1,20p"
-sha256sum android/out/ThumbDeck.apk
+"$bt/apksigner" sign --ks "$STRAFELINK_KEYSTORE" --ks-key-alias strafelink \
+  --ks-pass env:STRAFELINK_PASSWORD --key-pass env:STRAFELINK_PASSWORD \
+  --out android/out/StrafeLink.apk "$work/aligned.apk"
+"$bt/apksigner" verify --verbose --print-certs android/out/StrafeLink.apk
+"$bt/aapt2" dump badging android/out/StrafeLink.apk | sed -n "1,20p"
+sha256sum android/out/StrafeLink.apk

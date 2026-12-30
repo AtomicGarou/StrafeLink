@@ -187,7 +187,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=chrome, headless=True)
         helper = subprocess.Popen(
-            [sys.executable, '-u', str(Path(__file__).with_name('ThumbDeck.py')),
+            [sys.executable, '-u', str(Path(__file__).with_name('StrafeLink.py')),
              '--demo', '--bind', '127.0.0.1', '--port', '18463'],
             stdout=subprocess.PIPE, text=True)
         try:
